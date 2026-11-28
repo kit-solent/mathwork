@@ -1,5 +1,4 @@
-When I get The Arithmetic of Hyperbolic 3-Manifolds book look at chapter 3
-
+Do we know if the boxcounting dimension will be the same as the Hausdorff dimension, i.e. if my boxcounting program can approach a number will it be the Hausdorff dimension?
 
 different conventions on how words are written
 
