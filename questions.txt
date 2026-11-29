@@ -1,5 +1,9 @@
 Do we know if the boxcounting dimension will be the same as the Hausdorff dimension, i.e. if my boxcounting program can approach a number will it be the Hausdorff dimension?
 
+Would it be quicker to precompute steps of the Julia set process or would that actually slow things down by expanding brackets?
+
+
+
 different conventions on how words are written
 
 Euclidian group preserves distance (rotations, reflections, and shifts)
@@ -13,4 +17,20 @@ start with Julia sets (how to draw the mandlebrot set)
 plot log boxcount against log boxsize and fit a curve to it
 
 
-jetstar cheaper
+Notes from the Pluto notebook
+
+pleating rays border at -2
+more examples (Julia sets, Mandlebrot)
+look at matrix traces, doesn't depend on representation of matrix
+Cristophel words are related to Farey words, words are combinations of two generators and their inverses 
+
+The mother of all identities is tr(AB) = tr(A)tr(B)-tr(AB^{-1}) for 2x2 matrices with determinant 1
+
+seirpinsky gasket
+
+rewrite recursion as for loop
+
+Distributed.jl
+ParallelComputing.jl
+MPI
+native multithreading

@@ -1,13 +1,15 @@
-"""
-The KochSnowflake module contains functions to generate Koch snowflakes.
+""" The KochSnowflake module contains functions to generate Koch curves.
 """
 module KochSnowflake
 
-""" Rotates the given Vec2 by the given amount theta in radians
-"""
-function rot_vec2(vec2::Vec2, theta::Float64)::Vec2
-    return [cos(theta) -sin(theta); sin(theta) cos(theta)] * vec2
-end
+export generate_snowflake
+
+using StaticArrays
+using Plots
+using LinearAlgebra
+
+include("./Base.jl")
+using .Base
 
 """ Takes a line given as a vector of Vec2 points and returns a vector
 of line segments
@@ -32,7 +34,7 @@ returns a vector of DSegments representing the snowflake step
 If randomize is true the normal vector has a 50% chance of having its
 direction flipped before the segment is stepped
 """
-function step_segment(segment::Segment, normal::Vec2, randomize::Bool = true)::Vector{DSegment}
+function step_segment(segment::Segment, normal::Vec2, randomize::Bool = false)::Vector{DSegment}
     normal = normalize(normal)
 
     # randomization
@@ -75,12 +77,14 @@ end
 """ Steps the given snowflake nflake forward by one step. This
 splits the line into segments and replaces each segment with four
 new segments as per the Koch snowflake rules and returns the result.
+If randomize is true then the direction of Koch snowflake spikes are
+randomized.
 """
-function step_snowflake(nflake::Vector{DSegment})
+function step_snowflake(nflake::Vector{DSegment}, randomize::Bool = false)
     new_segments::Vector{DSegment} = []
 
     for segment in nflake
-        append!(new_segments, step_segment(segment[1], segment[2]))
+        append!(new_segments, step_segment(segment[1], segment[2], randomize))
     end
 
     return new_segments
@@ -133,9 +137,10 @@ function dsegs2norms(segments::Vector{DSegment})::Vector{Vec2}
     return norms
 end
 
-""" Generates a Koch curve to the given depth
+""" Generates a Koch curve to the given depth. If randomize is true
+then the directions of the snowflake spikes are randomized
 """
-function generate_snowflake(depth::UInt32)::Vector{DSegment}
+function generate_snowflake(depth::UInt32, randomize::Bool = false)::Vector{DSegment}
     # start by constructing the koch snowflake to the given depth
     # the snowflake is represented as a vector of points and normals
     snowflake::Vector{DSegment} = [DSegment((
@@ -144,7 +149,7 @@ function generate_snowflake(depth::UInt32)::Vector{DSegment}
     ))]
 
     for i in 1:depth
-        snowflake = step_snowflake(snowflake)
+        snowflake = step_snowflake(snowflake, randomize)
     end
 
     return snowflake
