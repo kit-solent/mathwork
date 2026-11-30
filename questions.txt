@@ -2,6 +2,8 @@ Do we know if the boxcounting dimension will be the same as the Hausdorff dimens
 
 Would it be quicker to precompute steps of the Julia set process or would that actually slow things down by expanding brackets?
 
+Julia package management with Pluto, or use Jupyter? loading packages interacts weirdly with reactivity, the import cell has to be re run every time
+
 
 
 different conventions on how words are written
@@ -11,7 +13,6 @@ exclude reflections for orientation preserving space
 
 
 error vs box size graph
-try both line segments and point based culling
 start with Julia sets (how to draw the mandlebrot set)
 
 plot log boxcount against log boxsize and fit a curve to it

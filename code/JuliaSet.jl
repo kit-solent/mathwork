@@ -1,4 +1,4 @@
-""" The JuliaSet module contains functions to generate Julia sets.
+""" JuliaSet.jl contains functions to generate Julia sets.
 """
 module JuliaSet
 
@@ -11,7 +11,7 @@ using .Base
 iterations of the z_{n+1} = z_n^2 + c Julia set process. This function assumes
 that the given z0 is bounded by the given bound
 """
-function test_divergence(z0::ComplexF64, c::ComplexF64, bound::Float64, n::UInt64)::Bool
+function test_divergence(z0::ComplexF64, c::ComplexF64, bound::Float64, n::Int64)::Bool
     z = z0
 
     for i in 1:n

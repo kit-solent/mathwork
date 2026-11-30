@@ -140,7 +140,7 @@ end
 """ Generates a Koch curve to the given depth. If randomize is true
 then the directions of the snowflake spikes are randomized
 """
-function generate_snowflake(depth::UInt32, randomize::Bool = false)::Vector{DSegment}
+function generate_snowflake(depth::Int64, randomize::Bool = false)::Vector{DSegment}
     # start by constructing the koch snowflake to the given depth
     # the snowflake is represented as a vector of points and normals
     snowflake::Vector{DSegment} = [DSegment((

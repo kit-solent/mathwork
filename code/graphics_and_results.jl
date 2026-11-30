@@ -13,30 +13,43 @@ begin
 
 	include("./Base.jl")
 	using .Base # we want everything that Base exports
-	
-	md"""imports"""
-end
 
-# ╔═╡ 08d13ffd-8f68-472c-8448-01018d59cb1c
+	include("./BoxCounting.jl")
+	using .BoxCounting
+
+	include("./Graphing.jl")
+	using .Graphing
+
+	md""" Package imports
+	"""
+end 
+
+# ╔═╡ da73e1e6-74cc-4c12-a021-854764c5e2a1
 begin
-	include("./MandelbrotSet.jl")
-	import .MandlebrotSet
+	const DRAW_BOXCOUNT_BORDERS = true
 
-	
+	# graph resolution, only a fallback really as we're making svg graphs
+	const DPI::Int64 = 400
+
+	# the factor by which to split side lengths at each step
+	const SPLIT_FACTOR::Int64 = 2
+
+	md""" Global settings
+	"""
 end
+
+# ╔═╡ 5472af24-32f3-4770-bdf8-94822dd39f65
+md""" ## The Koch Curve
+"""
 
 # ╔═╡ f360bacb-3773-4902-8064-845dae8a672e
 begin
-	epsilon::Float64 = 0.01 # the side length of the box counting grid cells
-	split_factor::UInt32 = 2 # the factor by which to split side lengths at each step
-	depth::UInt32 = 7 # the depth to which the Koch curve is calculated
+	koch_epsilon::Float64 = 0.01 # the side length of the box counting grid cells
+	depth::Int64 = 7 # the depth to which the Koch curve is calculated
 
 	# graph style stuff
-	graph::Bool = true # should we plot a graph
-	lwidth::Float64 = 0.15 # width of the Koch curve line
-	border::Bool = true # should the approximation boxes show a border
-	dpi::UInt32 = 400 # resolution of the graph
-	
+	enable_koch_graph::Bool = true # should we plot a graph
+
 	full_square::Bool = false # should the full green square show (top half empty)
 	top_line::Float64 = 0.5 # parts of the graph above this can be cut off
 	# NOTE: making top_line=0.3 causes the squares that start below 0.3 but end above
@@ -46,108 +59,150 @@ begin
 	"""
 end
 
-# ╔═╡ 11927b5d-e950-456e-a61d-24678be3658c
-begin
-    """ Adds a little transparent box to the existing graph with plot!(...)
-    """
-    function fill_box(plot::Plots.Plot, box::Box, red = false)
-        plot!(
-            plot, # add to an existing plot
-            Shape([
-                (box[1][1], box[1][2]), # bottom left
-                (box[1][1]+box[2], box[1][2]), # bottom right
-                (box[1][1]+box[2], box[1][2]+box[2]), # top right
-                (box[1][1], box[1][2]+box[2]), # top left
-            ]),
-            fillalpha = 0.2,
-            fillcolor = (red ? :red : :green),
-            linecolor= border ? :black : :transparent, # no border
-            linewidth = 0.1,
-            label = "" # no legend entry
-        )
-    end
-	
-	md""" Graphing functionality
-	"""
-end
-
 # ╔═╡ d3a0c740-b0c4-411e-9afc-c139253c2b06
 begin
 	include("./KochSnowflake.jl")
 	using .KochSnowflake
- 
-	include("./BoxCounting.jl")
-	using .BoxCounting
- 
-	stats = @timed generate_snowflake(depth)
-	snowflake = stats.value
-	snowflake_time = stats.time
- 
+
+	koch_stats = @timed generate_snowflake(depth)
+	snowflake = koch_stats.value
+	snowflake_time = koch_stats.time
+
 	snowflake_line = KochSnowflake.dsegs2points(snowflake)
 	snowflake_segments = KochSnowflake.dsegs2segments(snowflake)
 
 	# now construct a box that covers the whole snowflake and start chopping it up
-	box::Box = Box((Vec2([-0.01, -0.01]), 1.02))
-	 
-	stats = @timed calculate_grid(box, epsilon, split_factor, snowflake_segments)
-	full_boxs, empty_boxs = stats.value
-	grid_time = round(stats.time, digits=2)
+	koch_box::Box = Box((Vec2([-0.01, -0.01]), 1.02))
+
+	koch_stats = @timed calculate_grid(koch_box, koch_epsilon, SPLIT_FACTOR, snowflake_segments)
+	koch_full_boxes, koch_empty_boxes = koch_stats.value
+	koch_grid_time = round(koch_stats.time, digits=2)
 
 	# the actual epsilon should be smaller than the given one and is just the
 	# box dimension of any full box (but keep the default if no boxes are full)
-	final_epsilon = length(full_boxs) > 0 ? full_boxs[1][2] : epsilon
-	
-	# and draw the results
-	if graph
-		xs, ys = split_points(snowflake_line)
-		plt = plot(xs, ys,
-				   linewidth = lwidth,
-				   aspect_ratio=:equal,
-				   grid=false,
-				   dpi=dpi,
-				   title = "Boxcounting Approximation to the Koch Curve\nϵ=$final_epsilon, computation took $(grid_time)s",
-				   titlefontsize = 13,
-				   label = "Koch Curve",
-				   fmt = :svg
-				  )
-	
-		for box in full_boxs
-			fill_box(plt, box, true)
-		end
-	
-		for box in empty_boxs
-			if box[1][2] < top_line || full_square
-				fill_box(plt, box, false)
-			end
-		end
-	
-		plt
-	end
+	final_koch_epsilon = length(koch_full_boxes) > 0 ? koch_full_boxes[1][2] : koch_epsilon
+
+	md""" Koch curve generation and boxcounting approximations
+	"""
 end
+
+# ╔═╡ da37e5cd-5d22-4c03-b0b8-d895461281c9
+begin if enable_koch_graph
+	koch_xs, koch_ys = split_points(snowflake_line)
+	koch_plot = plot(koch_xs, koch_ys,
+			   aspect_ratio=:equal,
+			   fmt = :svg,
+			   grid=false,
+			   dpi=DPI,
+
+			   title = "Boxcounting Approximation to the Koch curve",
+			   titlefontsize = 13,
+			   label = "Koch Curve",
+			   linewidth = 0.15,
+			  )
+
+	fill_boxes(koch_plot, koch_full_boxes, true, DRAW_BOXCOUNT_BORDERS)
+	fill_boxes(koch_plot, koch_empty_boxes, false, DRAW_BOXCOUNT_BORDERS)
+
+	koch_plot # TODO: Try cut off the empty top part of the graph
+end end
 
 # ╔═╡ 5e527717-b782-4f82-a15b-5f0a82b9bacf
 begin
 	# and the actual Hausdorff dimension approximations
-	D = log(length(full_boxs))/log(1/final_epsilon)
-	Expected = log(4)/log(3) # stolen from Wikipedia, calculated with self symmetry
-	err = abs(Expected - D)
+	koch_D = box_dim(length(koch_full_boxes),final_koch_epsilon)
+	koch_Expected = log(4)/log(3) # stolen from Wikipedia, calculated with self symmetry
+	koch_err = abs(koch_Expected - koch_D)
 
 	md"""
-	## Results
-	- Epsilon: $final_epsilon
-	- Box count: $(length(full_boxs)) 
-	- Numerical Approximation: $D 
-	- Exact Value: $Expected 
-	- Error: $err 
-	- Snowflake generation time: $snowflake_time s 
-	- Boxcounting time: $grid_time s 
+	#### Results
+	- Epsilon: $final_koch_epsilon
+	- Box count: $(length(koch_full_boxes))
+	- Numerical Approximation: $koch_D
+	- Exact Value: $koch_Expected
+	- Error: $koch_err
+	- Snowflake generation time: $snowflake_time s
+	- Boxcounting time: $koch_grid_time s
 	"""
 end
 
 # ╔═╡ aaa41208-7f58-452b-847f-41e08fa43f59
-md"""
-## Now for some Mandlebrot Set stuff
+md""" ## The Mandelbrot Set
 """
+
+# ╔═╡ 9fd1b419-99e1-4e58-be49-bb2ac6c84cb2
+begin
+	mandel_epsilon::Float64 = 0.01
+	enable_mandel_graph::Bool = true
+
+	md""" Constants
+	"""
+end
+
+# ╔═╡ 2fe5cbbb-1a53-4eca-a9ae-661398856e76
+begin
+	include("MandelbrotSet.jl")
+	using .MandelbrotSet
+
+	mandel_points = complex_to_points(generate_boundary_set(-2.0,2.0,-2.0,2.0,0.001,20,0.001))
+
+	mandel_box::Box = Box((Vec2((-2.01, -1.25)), 2.75))
+
+	mandel_stats = @timed calculate_grid(mandel_box, mandel_epsilon, SPLIT_FACTOR, mandel_points)
+	mandel_full_boxes, mandel_empty_boxes = mandel_stats.value
+	mandel_grid_time = round(mandel_stats.time, digits=2)
+
+	# the actual epsilon should be smaller than the given one and is just the
+	# box dimension of any full box (but keep the default if no boxes are full)
+	final_mandel_epsilon = length(mandel_full_boxes) > 0 ? mandel_full_boxes[1][2] : mandel_epsilon
+
+	md""" Mandelbrot set generation and boxcounting approximations
+	"""
+end
+
+# ╔═╡ 7aa68912-1ce0-4f58-b82c-6f50ffce6a76
+begin if enable_mandel_graph
+	mandel_xs, mandel_ys = split_points(mandel_points)
+	mandel_plt = plot(mandel_xs, mandel_ys,
+			   aspect_ratio=:equal,
+			   fmt = :svg,
+			   grid=false,
+			   dpi=DPI,
+
+			   title = "Boxcounting Approximation to the boundary of\nthe Mandelbrot Set",
+			   titlefontsize = 12,
+			   label = "Mandelbrot Set Boundary",
+			   linewidth = 0.15,
+
+			   seriestype = :scatter,
+			   ms = 0.1,
+			   mc = :black
+			  )
+
+	fill_boxes(mandel_plt, mandel_full_boxes, true, DRAW_BOXCOUNT_BORDERS)
+	fill_boxes(mandel_plt, mandel_empty_boxes, false, DRAW_BOXCOUNT_BORDERS)
+
+	mandel_plt
+end end
+
+# ╔═╡ c887a28d-cbd2-4535-9d27-3a8ddab62a48
+begin
+	# and the actual Hausdorff dimension approximations
+	mandel_D = box_dim(length(mandel_full_boxes),final_mandel_epsilon)
+	mandel_Expected = 2
+	mandel_err = abs(mandel_Expected - mandel_D)
+
+	md"""
+	#### Results
+	- Epsilon: $final_mandel_epsilon
+	- Box count: $(length(koch_full_boxes))
+	- Numerical Approximation: $mandel_D
+	- Exact Value: $mandel_Expected
+	- Error: $mandel_err
+	- Snowflake generation time: $snowflake_time s
+	- Boxcounting time: $koch_grid_time s
+	"""
+end
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
@@ -1397,12 +1452,17 @@ uuid = "23338594-aafe-5451-b93e-139f81909106"
 """
 
 # ╔═╡ Cell order:
-# ╟─913af080-e78d-11f1-8d97-03a1263382b1
-# ╟─11927b5d-e950-456e-a61d-24678be3658c
-# ╟─d3a0c740-b0c4-411e-9afc-c139253c2b06
-# ╟─5e527717-b782-4f82-a15b-5f0a82b9bacf
-# ╟─f360bacb-3773-4902-8064-845dae8a672e
+# ╠═913af080-e78d-11f1-8d97-03a1263382b1
+# ╠═da73e1e6-74cc-4c12-a021-854764c5e2a1
+# ╟─5472af24-32f3-4770-bdf8-94822dd39f65
+# ╠═f360bacb-3773-4902-8064-845dae8a672e
+# ╠═d3a0c740-b0c4-411e-9afc-c139253c2b06
+# ╠═da37e5cd-5d22-4c03-b0b8-d895461281c9
+# ╠═5e527717-b782-4f82-a15b-5f0a82b9bacf
 # ╟─aaa41208-7f58-452b-847f-41e08fa43f59
-# ╠═08d13ffd-8f68-472c-8448-01018d59cb1c
+# ╠═9fd1b419-99e1-4e58-be49-bb2ac6c84cb2
+# ╠═2fe5cbbb-1a53-4eca-a9ae-661398856e76
+# ╠═7aa68912-1ce0-4f58-b82c-6f50ffce6a76
+# ╠═c887a28d-cbd2-4535-9d27-3a8ddab62a48
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002
