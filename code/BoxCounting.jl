@@ -1,4 +1,7 @@
 """ BoxCounting.jl contains functions to compute box counting approximations.
+Box culling can be done via segment intersection or with a point based cull.
+Currently only supports square (equal sided) boxes.
+Currently only supports closed boxes i.e. the boundary of the box is included.
 """
 module BoxCounting
 
@@ -11,7 +14,7 @@ using LinearAlgebra
 include("./Base.jl")
 using .Base
 
-""" Given the number of full boxes and epsilon returns the boxcounting
+""" Given the number of full boxes and epsilon returns the box counting
 dimension approximation
 """
 function box_dim(num_full::Int64, epsilon::Float64)::Float64
@@ -38,109 +41,75 @@ function split_box(box::Box, split_factor::Int64)::Vector{Box}
 end
 
 
-#region Segment Based Culling
-""" Given a Box and a pair of Vec2 values representing a line segment
-returns true if any portion of the line segment is inside the box
+#region Segment Intersection Math
+
+""" 2D vector cross product
 """
-function line_cuts_box(box::Box, seg1::Vec2, seg2::Vec2)::Bool
-    # the line segment goes from (a,b) to (x,y)
-    a = seg1[1]
-    b = seg1[2]
-    x = seg2[1]
-    y = seg2[2]
-
-    # the box is defined as the set of points where x_min <= x <= x_max
-    # and y_min <= y <= y_max
-    x_min = box[1][1]
-    x_max = x_min + box[2]
-    y_min = box[1][2]
-    y_max = y_min + box[2]
-
-    # the segment intersects the box iff the segment intersects the vertical
-    # strip x_min <= x <= x_max and the horizontal strip y_min <= y <= y_max
-
-    # test the vertical strip
-    #  fully left of the strip     fully right of the strip
-    if (a < x_min && x < x_min) || (a > x_max && x > x_max)
-        return false
-    end
-
-    # TODO: benchmark this against the above
-    # ((a < x_min && x < x_min) || (a > x_max && x > x_max)) && return false
-
-    # test the horizontal strip
-    #  fully below the strip        fully above the strip
-    if (b < y_min && y < y_min) || (b > y_max && y > y_max)
-        return false
-    end
-
-    # if it cuts both the vertical and horizontal strip it cuts the box
-    return true
+function cross2D(vec1::Vec2, vec2::Vec2)::Float64
+    return vec1[1]*vec2[2] - vec1[2]*vec2[1]
 end
 
-""" Given a Box and a Segment vector returns only the Segments inside the box
-"""
-function box_full(box::Box, segments::Vector{Segment})::Vector{Segment}
-    segs::Vector{Segment} = []
+import Meshes
 
-    for seg in segments
-        if line_cuts_box(box, seg[1], seg[2])
-            push!(segs, seg)
-        end
-    end
-
-    return segs
+function segs_intersect(seg1::Segment, seg2::Segment)::Bool
+    # TODO: Write the math for this manually so we don't
+    # have to import the entire of Meshes.jl and because
+    # their intersection method probably will be more
+    # generalized and so slower
+    return ! isnothing(
+        Meshes.Segment((seg1[1][1], seg1[1][2]),(seg1[2][1], seg1[2][2]))
+        ∩
+        Meshes.Segment((seg2[1][1], seg2[1][2]),(seg2[2][1], seg2[2][2]))
+    )
 end
 
-""" Takes a box::Box, an epsilon::Float64, a split_factor::Int64, and
-a list of segments::Vector{Segment}. Recursively splits boxes by split_factor
-and eliminates those without a portion of curve in them. Each sub-square is
-computed using only the portion of the curve known to be in its parent cell.
-Returns a tuple with the vector of full squares and the vector of empty squares
-in that order. Because big and empty squares are not further computed the empty
-squares can be of different sizes. All given segments are expected to be in the
-box.
+""" Returns a tuple of the 4 segments representing the
+walls of this box
 """
-function calculate_grid(box::Box, epsilon::Float64, split_factor::Int64, segments::Vector{Segment})::NTuple{2, Vector{Box}}
-    # first handle the base case where this box is small enough
-    if box[2] < epsilon
-        if length(segments) > 0 # i.e. if the box has some segment in it
-            return ([box], [])
-        else
-            return ([], [box])
-        end
-    end
+function box_segments(box::Box)::NTuple{4, Segment}
+    x = box[1][1]
+    y = box[1][2]
+    eps = box[2]
 
-    grid = split_box(box, split_factor)
+    # calculate the corner positions
+    points::NTuple{4, Vec2} = (
+        Vec2((x      , y      )), # bottom left
+        Vec2((x + eps, y      )), # bottom right
+        Vec2((x + eps, y + eps)), # top right
+        Vec2((x      , y + eps))  # top left
+    )
 
-    full_boxes::Vector{Box} = []
-    empty_boxes::Vector{Box} = []
-
-    for cell in grid
-        # find the segments in this cell
-        segs_in_cell::Vector{Segment} = box_full(cell, segments)
-
-        if length(segs_in_cell) == 0 # if this cell is empty
-            push!(empty_boxes, cell) # then just add it to the empty ones
-        else
-            # otherwise recursively compute the box using just the segs_in_cell
-            full, empty = calculate_grid(cell, epsilon,
-                                            split_factor, segs_in_cell)
-            append!(full_boxes, full)
-            append!(empty_boxes, empty)
-        end
-    end
-
-    return (full_boxes, empty_boxes)
+    return (
+        Segment(points[1], points[2]), # bottom
+        Segment(points[2], points[3]), # right
+        Segment(points[3], points[4]), # top
+        Segment(points[4], points[1])  # left
+    )
 end
-#endregion Segment Based Culling
 
-#region Point Based Culling
+#endregion Segment Intersection Math
+
+""" Given a Box and a Segment returns true if any portion of the
+line segment is inside the box or on the border of the box
+"""
+function entity_in_box(box::Box, segment::Segment)::Bool
+    box_segs::NTuple{4, Segment} = box_segments(box)
+
+    return any((
+        entity_in_box(box, segment[1]), # if either endpoint is inside the box
+        entity_in_box(box, segment[2]),
+
+        segs_intersect(segment, box_segs[1]),
+        segs_intersect(segment, box_segs[2]),
+        segs_intersect(segment, box_segs[3]),
+        segs_intersect(segment, box_segs[4])
+        ))
+end
 
 """ Given a Box and a Vec2 value representing a point returns true if
 any the point is (non-strictly) inside the box
 """
-function point_in_box(box::Box, point::Vec2)::Bool
+function entity_in_box(box::Box, point::Vec2)::Bool
     # the point is (x,y)
     x = point[1]
     y = point[2]
@@ -155,75 +124,54 @@ function point_in_box(box::Box, point::Vec2)::Bool
     return x_min <= x <= x_max && y_min <= y <= y_max
 end
 
-# note that we use Vector{Vec2} not Line (which are the same thing) because these points are disconnected
-""" Given a Box and a Vector{Vec2} returns only the points inside the box
-"""
-function box_full(box::Box, points::Vector{Vec2})::Vector{Vec2}
-    pts::Vector{Vec2} = []
 
-    for pt in points
-        if point_in_box(box, pt)
-            push!(pts, pt)
+""" Given a Box and a vector of entities (Segment or Vec2 points)
+returns a vector of all entities inside the box
+"""
+function box_contents(box::Box, entities::Vector{<:Entity})::Vector{<:Entity}
+    culled_entities = Vector{<:Entity}[]
+
+    for entity in entities
+        if entity_in_box(box, entity)
+            push!(culled_entities, entity)
         end
     end
 
-    return pts
+    return culled_entities
 end
 
-""" Takes a box::Box, an epsilon::Float64, a split_factor::Int64, and
-a list of points::Vector{Vec2}. Recursively splits boxes by split_factor
-and eliminates those without points in them. Each sub-square is computed
-using only the points known to be in its parent cell. Returns a tuple with
-the vector of full squares and the vector of empty squares in that order.
-Because big and empty squares are not further computed the empty squares
-can be of different sizes. All given points are expected to be in the
-box.
+""" Given a Box and a vector of entities (Segment or Vec2 points) returns true
+if the box contains an entity
 """
-function calculate_grid(box::Box, epsilon::Float64, split_factor::Int64, points::Vector{Vec2})::NTuple{2, Vector{Box}}
-    # compute the number of iterations required to get box sizes below epsilon i.e. solve: grid_size/(split_factor)^n < epsilon
-    n::Int64 = ceil(log(box[2]/epsilon)/log(split_factor))
-    full_boxes::Vector{Box} = [box]
-    empty_boxes::Vector{Box} = []
-
-    for i in 1:n
-        split::Vector{Box} = []
-
-        # split all boxes in full_boxes
-        for box in full_boxes
-            append!(split, split_box(box, split_factor))
-        end
-
-        empty!(full_boxes)
-
-        # then filter out the empty ones
-        for box in split
-            points_in_box::Vector{Vec2} = box_full(box, points) # TODO: 
-            if len(points_in_box) > 0
-                push!(full_boxes, box)
-            else
-                push!(empty_boxes, box)
-            end
+function box_full(box::Box, entities::Vector{<:Entity})::Bool
+    for entity in entities
+        if entity_in_box(box, entity)
+            return true
         end
     end
 
-    return (full_boxes, empty_boxes)
+    return false
 end
 
-
-
 """ Takes a box::Box, an epsilon::Float64, a split_factor::Int64, and
-a list of points::Vector{Vec2}. Recursively splits boxes by split_factor
-and eliminates those without points in them. Each sub-square is computed
-using only the points known to be in its parent cell. Returns a tuple with
-the vector of full squares and the vector of empty squares in that order.
-Because big and empty squares are not further computed the empty squares
-can be of different sizes. All given points are expected to be in the
-box.
+a list of entities::Vector{<:Entity} (either segments or points).
+Recursively splits boxes by split_factor and eliminates those without a
+portion of curve in them. Each sub-square is computed using only the portion
+of the curve known to be in its parent cell. Returns a tuple with the vector
+of full squares and the vector of empty squares in that order. Because big and
+empty squares are not further computed the empty squares can be of different
+sizes. All given entities are expected to be in the box.
 """
-function recursive_calculate_grid(box::Box, epsilon::Float64, split_factor::Int64, points::Vector{Vec2})::NTuple{2, Vector{Box}}
+function calculate_grid(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
+    return recursive_calculate_grid(box, epsilon, split_factor, entities)
+end
+
+""" Recursive algorithm for calculate_grid (see the calculate_grid docstring)
+"""
+function recursive_calculate_grid(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
     # first handle the base case where this box is small enough
     if box[2] < epsilon
-        if length(points) > 0 # i.e. if the box has some point(s) in it
+        if length(entities) > 0 # i.e. if the box has some entity in it
             return ([box], [])
         else
             return ([], [box])
@@ -237,24 +185,123 @@ function recursive_calculate_grid(box::Box, epsilon::Float64, split_factor::Int6
 
     for cell in grid
         # find the segments in this cell
-        pts_in_cell::Vector{Vec2} = box_full(cell, points)
+        entities_in_cell::Vector{<:Entity} = box_contents(cell, entities)
 
-        if length(pts_in_cell) == 0 # if this cell is empty
+        if length(entities_in_cell) == 0 # if this cell is empty
             push!(empty_boxes, cell) # then just add it to the empty ones
         else
-            # otherwise recursively compute the box using just the pts_in_cell
+            # otherwise recursively compute the box using just the entities_in_cell
             full, empty = calculate_grid(cell, epsilon,
-                                            split_factor, pts_in_cell)
+                                            split_factor, entities_in_cell)
             append!(full_boxes, full)
             append!(empty_boxes, empty)
         end
     end
 
-    return (full_boxes, empty_boxes)
+    return (full_boxes, empty_boxes) # TODO: Work out a way to optimize the leaves of the recursion tree with box_full
 end
 
-#endregion Point Based Culling
+""" An iterative algorithm for calculate_grid (see the calculate_grid docstring)
+This attempts to use a queue to refine the  algorithm in iterative_calculate_grid
+so we don't have to store large numbers of entities in the full boxes vector
+WARNING: This is not implemented yet
+"""
+function queue_calculate_grid(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
+    # compute the number of iterations required to get box sizes below epsilon
+    # i.e. solve: grid_size/(split_factor)^n < epsilon
+    # This should be 0 if the box size is already below epsilon
+    n::Int64 = ceil(log(box[2]/epsilon)/log(split_factor))
 
+    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, points)]
+    empty_boxes::Vector{Box} = [] # but the empty ones have no points in them
 
+    # TODO: Find a way to ignore entities we know are outside a given box
+    # (like the recursive method does) without storing large numbers of
+    # segments alongside the full boxes in the vector
+    error("Haven't implemented this yet")
+end
+
+""" An iterative algorithm for calculate_grid (see the calculate_grid docstring)
+"""
+function iterative_calculate_grid(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
+    # compute the number of iterations required to get box sizes below epsilon
+    # i.e. solve: grid_size/(split_factor)^n < epsilon
+    # This should be 0 if the box size is already below epsilon
+    n::Int64 = ceil(log(box[2]/epsilon)/log(split_factor))
+
+    # full boxes must store both the box and the vector of points contained in the box
+    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, entities)]
+    empty_boxes::Vector{Box} = [] # but the empty ones have no points in them
+
+    for i in 1:n
+        split::Vector{Tuple{Box, Vector{<:Entity}}} = []
+
+        # split all boxes in full_boxes
+        for box in full_boxes
+            for splt in split_box(box[1], split_factor) # attach the same set of entities to each split box
+                push!(split, (splt, box[2]))
+            end
+        end
+
+        empty!(full_boxes)
+
+        # then filter out the empty ones
+        for box in split
+            entities_in_box::Vector{<:Entity} = box_contents(box[1], box[2])
+
+            if length(entities_in_box) > 0
+                push!(full_boxes, (box, entities_in_box))
+            else
+                push!(empty_boxes, box)
+            end
+        end
+    end
+
+    # then extract just the boxes from full_boxes, i.e. remove the entity vectors
+    just_boxes::Vector{Box} = []
+    for box in full_boxes
+        push!(just_boxes, box[1])
+    end
+
+    return (full_boxes, just_boxes)
+end
+
+""" An iterative algorithm for calculate_grid (see the calculate_grid docstring)
+This is like iterative_calculate_grid but just uses the global entity vector at
+each stage rather than storing refinements of this.
+"""
+function iterative_calculate_grid2(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
+    # compute the number of iterations required to get box sizes below epsilon
+    # i.e. solve: grid_size/(split_factor)^n < epsilon
+    # This should be 0 if the box size is already below epsilon
+    n::Int64 = ceil(log(box[2]/epsilon)/log(split_factor))
+
+    full_boxes::Vector{Box} = [box]
+    empty_boxes::Vector{Box} = [] # but the empty ones have no points in them
+
+    for i in 1:n
+        split::Vector{Box} = []
+
+        # split all boxes in full_boxes
+        for box in full_boxes
+            append!(split, box)
+        end
+
+        empty!(full_boxes)
+
+        # then filter out the empty ones
+        for box in split
+            entities_in_box::Vector{<:Entity} = box_contents(box[1], entities)
+
+            if length(entities_in_box) > 0
+                push!(full_boxes, box)
+            else
+                push!(empty_boxes, box)
+            end
+        end
+    end
+
+    return (full_boxes, full_boxes)
+end
 
 end

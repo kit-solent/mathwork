@@ -2,7 +2,7 @@
 """
 module Base
 
-export Vec2, Segment, DSegment, Line, Box
+export Vec2, Segment, DSegment, Line, Box, Entity
 export rot_vec2, split_points, complex_to_vectors, complex_to_points
 
 using StaticArrays
@@ -13,6 +13,7 @@ Segment = SVector{2,Vec2} # A line segment determined by its endpoints
 DSegment = Tuple{Segment, Vec2} # a line segment along with a unit normal vector
 Line = Vector{Vec2} # A line composed of segments
 Box = Tuple{Vec2, Float64} # represents an axis aligned box as a bottom left corner position and a side length
+Entity = Union{Vec2, Segment} # a fractal can be represented by points or line segments
 
 """ Rotates the given Vec2 by the given amount theta in radians
 """

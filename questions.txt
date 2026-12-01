@@ -4,6 +4,9 @@ Would it be quicker to precompute steps of the Julia set process or would that a
 
 Julia package management with Pluto, or use Jupyter? loading packages interacts weirdly with reactivity, the import cell has to be re run every time
 
+Ask Thomas about the multiple dispatch box counting thing
+segment intersections
+
 
 
 different conventions on how words are written
