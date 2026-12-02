@@ -43,24 +43,160 @@ end
 
 #region Segment Intersection Math
 
-""" 2D vector cross product
+""" Returns true if the given point is on the given line segment
+This tries to solve pt = t*(seg[2] - seg[1]). This assumes that
+the given segment has non-zero length and raises a zero division
+error if it is of zero length
 """
-function cross2D(vec1::Vec2, vec2::Vec2)::Float64
-    return vec1[1]*vec2[2] - vec1[2]*vec2[1]
+function pt_on_seg(pt::Vec2, seg::Segment)::Bool
+    x::Vec2 = seg[1]
+    y::Vec2 = seg[2]
+    dir::Vec2 = y - x
+    t::Float64 = 0.0
+
+    # we can find t with either component so use the non-zero one. Note
+    # that at least one must be non-negative or else the direction vector
+    # would be 0 and both segments would be 0 length
+    if dir[1] == 0
+        t = pt[2]/dir[2]
+
+        # then use the other component to confirm that the equation holds
+        return pt[1] == t*dir[1]
+    else
+        # same steps with the other component
+        t = pt[1]/dir[1]
+
+        return pt[2] == t*dir[2]
+    end
 end
 
-import Meshes
+""" Returns true if the given point is within the bounding box of
+the given segment. If the point is known to be on the line defined
+by the endpoints of this segment then this is enough to establish
+that the point is on the segment
+"""
+function pt_in_bounds(pt::Vec2, seg::Segment)::Bool
+    x_min = min(seg[1][1], seg[2][1])
+    x_max = max(seg[1][1], seg[2][1])
+    y_min = min(seg[1][2], seg[2][2])
+    y_max = max(seg[1][2], seg[2][2])
 
+    return x_min <= pt[1] <= x_max && y_min <= pt[2] <= y_max
+end
+
+""" Returns true if the given intervals (given as Vec2 values) overlap.
+The order of the values in the intervals is ignored and the interval is
+interpreted as running from the smaller of the two to the greater of the
+two
+"""
+function intervals_overlap(int1::Vec2, int2::Vec2)::Bool
+    # interval 1 runs from a to b and interval 2 runs from x to y
+    a = min(int1[1], int1[2])
+    b = max(int1[1], int1[2])
+    x = min(int2[1], int2[2])
+    y = max(int2[1], int2[2])
+
+    return x <= b && y >= a
+end
+
+""" Returns true if the two segments intersect, i.e. if they share
+at least one common point including their endpoints
+"""
 function segs_intersect(seg1::Segment, seg2::Segment)::Bool
-    # TODO: Write the math for this manually so we don't
-    # have to import the entire of Meshes.jl and because
-    # their intersection method probably will be more
-    # generalized and so slower
-    return ! isnothing(
-        Meshes.Segment((seg1[1][1], seg1[1][2]),(seg1[2][1], seg1[2][2]))
-        ∩
-        Meshes.Segment((seg2[1][1], seg2[1][2]),(seg2[2][1], seg2[2][2]))
-    )
+    # segment 1 goes from a to b (both vectors) and
+    # segment 2 goes from x to y
+    a::Vec2 = seg1[1]
+    b::Vec2 = seg1[2]
+    x::Vec2 = seg2[1]
+    y::Vec2 = seg2[2]
+
+    # check for zero length segments
+    if a == b && x == y
+        # if both lines are just a single point we can compare these points
+        return a == x
+    elseif a == b
+        # if only one segment is a point (a) we can check if it's on the other
+        # line by looking for a solution to a = t(y - x) with pt_on_seg
+        return pt_on_seg(a, seg2)
+    elseif x == y
+        return pt_on_seg(x, seg1)
+    end
+
+    # type annotations can't be used on the same variable name twice, even
+    # in different conditional statement branches and they have to be given
+    # a default value if I'm going to type them here outside the if block
+    # these values are always overwritten before the variables are used.
+    m::Float64 = 0.0
+    c::Float64 = 0.0
+    y_val::Float64 = 0.0
+
+
+    # we now know that both segments have non-zero length
+    # we can now check and deal with vertical segments (with infinite gradient)
+    # a segment is vertical if its endpoints have the same x value
+    if a[1] == b[1] && x[1] == y[1]
+        # if both segments are vertical then check that they share an
+        # x value then use interval intersections on the y values
+        if a[1] == x[1]
+            return intervals_overlap(Vec2([a[2], b[2]]), Vec2([x[2], y[2]]))
+        else
+            # if they are vertical and don't share an x value then they
+            # can't intersect
+            return false
+        end
+    elseif a[1] == b[1]
+        # if only one segment is vertical we can just plug its x value
+        # into the y=mx+c equation for the other to get a point that
+        # is certainly on the lines defined by the endpoints of both
+        # segments so we can use a bounding box check
+        m = (y-x)[2]/(y-x)[1] # rise/run = y/x of the direction vector
+        c = x[2] - m*x[1] # use c = y - mx on the point x(vec)
+        y_val = m*a[1] + c
+
+        return pt_in_bounds(Vec2([a[1], y_val]), seg1) && pt_in_bounds(Vec2([a[1], y_val]), seg2)
+    elseif x[1] == y[1]
+        # same but flip the segments around
+        m = (b-a)[2]/(b-a)[1] # rise/run = y/x of the direction vector
+        c = a[2] - m*a[1] # use c = y - mx on the point a(vec)
+        y_val = m*x[1] + c
+
+        return pt_in_bounds(Vec2([x[1], y_val]), seg1) && pt_in_bounds(Vec2([x[1], y_val]), seg2)
+    end
+
+    # we now know that both segments have non-zero length are are not
+    # vertical, i.e. have well defined gradient
+
+    # segment 1
+    m1::Float64 = (b-a)[2]/(b-a)[1] # rise/run = y/x of the direction vector
+    c1::Float64 = a[2] - m*a[1] # use c = y - mx on the point a(vec)
+
+    # segment 2
+    m2::Float64 = (y-x)[2]/(y-x)[1] # rise/run = y/x of the direction vector
+    c2::Float64 = x[2] - m*x[1] # use c = y - mx on the point x(vec)
+
+    # check if the lines are parallel
+    if m1 == m2
+        # and check if they share a y-intercept
+        if c1 == c2
+            # given that both segments are on the same line we can just check
+            # for interval overlap in either the x or y components
+            return intervals_overlap(Vec2([a[1], b[1]]), Vec2([x[1], y[1]]))
+        else
+            # if they are parallel and don't share a y-intercept they
+            # can't intersect
+            return false
+        end
+    end
+
+    # we now know that the segments are both non-zero in length, neither
+    # is vertical and they aren't parallel. Therefore their lines have
+    # an intersection point which we can test with pt_in_bounds
+
+    # solving for an intersection point used the y=mx+c equations gives
+    X = (c2 - c1)/(m1 - m2)
+    Y = m1*X + c1
+
+    return pt_in_bounds(Vec2([X,Y]), seg1) && pt_in_bounds(Vec2([X,Y]), seg2)
 end
 
 """ Returns a tuple of the 4 segments representing the
@@ -129,7 +265,7 @@ end
 returns a vector of all entities inside the box
 """
 function box_contents(box::Box, entities::Vector{<:Entity})::Vector{<:Entity}
-    culled_entities = Vector{<:Entity}[]
+    culled_entities = Entity[]
 
     for entity in entities
         if entity_in_box(box, entity)
@@ -250,9 +386,9 @@ function iterative_calculate_grid(box::Box, epsilon::Float64, split_factor::Int6
             entities_in_box::Vector{<:Entity} = box_contents(box[1], box[2])
 
             if length(entities_in_box) > 0
-                push!(full_boxes, (box, entities_in_box))
+                push!(full_boxes, (box[1], entities_in_box))
             else
-                push!(empty_boxes, box)
+                push!(empty_boxes, box[1])
             end
         end
     end
@@ -263,7 +399,7 @@ function iterative_calculate_grid(box::Box, epsilon::Float64, split_factor::Int6
         push!(just_boxes, box[1])
     end
 
-    return (full_boxes, just_boxes)
+    return (just_boxes, empty_boxes)
 end
 
 """ An iterative algorithm for calculate_grid (see the calculate_grid docstring)

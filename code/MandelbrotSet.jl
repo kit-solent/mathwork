@@ -36,8 +36,7 @@ end
 
 """ Returns all numbers in the complex grid with spacing delta and
 r_min <= Re(z) <= r_max, i_min <= Im(z) <= i_max that are in the
-mandelbrot set for the given bound and n. If boundary is true then
-points are culled based on the test_boundary method instead of test_point
+mandelbrot set for the given bound and n.
 """
 function generate_set(
     r_min::Float64,
@@ -85,6 +84,5 @@ function generate_boundary_set(
 
     return result
 end
-
 
 end

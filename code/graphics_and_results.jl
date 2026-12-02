@@ -23,8 +23,8 @@ begin
 	using .Graphing
 
 	md""" Package imports
-	"""
-end 
+	""" 
+end
 
 # ╔═╡ da73e1e6-74cc-4c12-a021-854764c5e2a1
 begin
@@ -37,8 +37,8 @@ begin
 	const SPLIT_FACTOR::Int64 = 2
 
 	md""" Global settings
-	"""
-end
+	""" 
+end 
 
 # ╔═╡ 5472af24-32f3-4770-bdf8-94822dd39f65
 md""" ## The Koch Curve
@@ -146,7 +146,9 @@ begin
 	include("MandelbrotSet.jl")
 	using .MandelbrotSet
 
-	mandel_points = complex_to_points(generate_boundary_set(-2.0,2.0,-2.0,2.0,0.001,20,0.001))
+	mandel_stats = @timed generate_boundary_set(-2.0,2.0,-2.0,2.0,0.001,20,0.001)
+	mandel_set_time = mandel_stats.time
+	mandel_points = complex_to_points(mandel_stats.value)
 
 	mandel_box::Box = Box((Vec2((-2.01, -1.25)), 2.75))
 
@@ -197,12 +199,94 @@ begin
 	md"""
 	#### Results
 	- Epsilon: $final_mandel_epsilon
-	- Box count: $(length(koch_full_boxes))
+	- Box count: $(length(mandel_full_boxes))
 	- Numerical Approximation: $mandel_D
 	- Exact Value: $mandel_Expected
 	- Error: $mandel_err
-	- Snowflake generation time: $snowflake_time s
-	- Boxcounting time: $koch_grid_time s
+	- Mandelbrot set generation time: $mandel_set_time s
+	- Boxcounting time: $mandel_grid_time s
+	"""
+end
+
+# ╔═╡ bc2087a6-36ef-4f0a-91e7-32c713e3295e
+md""" ## Julia Sets
+"""
+
+# ╔═╡ a10fcbc3-3bed-49f1-a7d9-39976f06465c
+begin
+	julia_epsilon::Float64 = 0.001
+	julia_set_neighborhood::Float64 = 0.0001
+	enable_julia_graph::Bool = false
+	c::ComplexF64 = -0.1 - 0.5im
+
+	md""" Constants
+	"""
+end
+
+# ╔═╡ 959b9c98-0f30-4da6-bf90-81b38f88769d
+begin
+	include("JuliaSet.jl")
+	using .JuliaSet 
+
+	julia_stats = @timed generate_julia_boundary_set(c,-2.0,2.0,-2.0,2.0,0.001,20,julia_set_neighborhood)
+	julia_set_time = julia_stats.time
+	julia_points = complex_to_points(julia_stats.value)
+
+	julia_box::Box = Box((Vec2((-2.1, -2.1)), 4.2))
+
+	julia_stats = @timed calculate_grid(julia_box, julia_epsilon, SPLIT_FACTOR, julia_points)
+	julia_full_boxes, julia_empty_boxes = julia_stats.value
+	julia_grid_time = round(julia_stats.time, digits=2)
+
+	# the actual epsilon should be smaller than the given one and is just the
+	# box dimension of any full box (but keep the default if no boxes are full)
+	final_julia_epsilon = length(julia_full_boxes) > 0 ? julia_full_boxes[1][2] : julia_epsilon
+
+	md""" Julia set generation and boxcounting approximations
+	"""
+end
+
+# ╔═╡ c3d434eb-e704-4ea8-8217-03c432ae41cd
+begin if enable_julia_graph
+	julia_xs, julia_ys = split_points(julia_points)
+	julia_plt = plot(julia_xs, julia_ys,
+			   aspect_ratio=:equal,
+			   fmt = :svg,
+			   grid=false,
+			   dpi=DPI,
+
+			   title = "Boxcounting Approximation to the boundary of\nthe Julia Set with c = $c",
+			   titlefontsize = 12,
+			   label = "Julia Set Boundary",
+			   linewidth = 0.15,
+
+			   seriestype = :scatter,
+			   ms = 0.1,
+			   mc = :black
+			  )
+
+	fill_boxes(julia_plt, julia_full_boxes, true, DRAW_BOXCOUNT_BORDERS)
+	fill_boxes(julia_plt, julia_empty_boxes, false, DRAW_BOXCOUNT_BORDERS)
+
+	julia_plt
+end end
+
+# ╔═╡ a6a70c27-6ae1-4582-85c3-5ffab50dcf9a
+begin
+	# and the actual Hausdorff dimension approximations
+	julia_D = box_dim(length(julia_full_boxes),final_julia_epsilon)
+	julia_Expected = 0.0 # unknown in general I think
+	julia_err = abs(julia_Expected - julia_D)
+
+	md"""
+	#### Results
+	- Epsilon: $final_julia_epsilon
+	- Box count: $(length(julia_full_boxes))
+	- Numerical Approximation: $julia_D
+	- Exact Value: $julia_Expected
+	- Error: $julia_err
+	- Julia set generation time: $julia_set_time s
+	- Boxcounting time: $julia_grid_time s
 	"""
 end
 
@@ -1971,9 +2055,14 @@ uuid = "23338594-aafe-5451-b93e-139f81909106"
 # ╠═da37e5cd-5d22-4c03-b0b8-d895461281c9
 # ╠═5e527717-b782-4f82-a15b-5f0a82b9bacf
 # ╟─aaa41208-7f58-452b-847f-41e08fa43f59
-# ╠═9fd1b419-99e1-4e58-be49-bb2ac6c84cb2
+# ╟─9fd1b419-99e1-4e58-be49-bb2ac6c84cb2
 # ╠═2fe5cbbb-1a53-4eca-a9ae-661398856e76
 # ╠═7aa68912-1ce0-4f58-b82c-6f50ffce6a76
 # ╠═c887a28d-cbd2-4535-9d27-3a8ddab62a48
+# ╟─bc2087a6-36ef-4f0a-91e7-32c713e3295e
+# ╠═a10fcbc3-3bed-49f1-a7d9-39976f06465c
+# ╠═959b9c98-0f30-4da6-bf90-81b38f88769d
+# ╠═c3d434eb-e704-4ea8-8217-03c432ae41cd
+# ╠═a6a70c27-6ae1-4582-85c3-5ffab50dcf9a
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002
