@@ -5,7 +5,7 @@ Currently only supports closed boxes i.e. the boundary of the box is included.
 """
 module BoxCounting
 
-export calculate_grid, box_dim
+export calculate_grid, box_dim, calculate_grids
 
 using StaticArrays
 using Plots
@@ -299,7 +299,7 @@ empty squares are not further computed the empty squares can be of different
 sizes. All given entities are expected to be in the box.
 """
 function calculate_grid(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
-    return recursive_calculate_grid(box, epsilon, split_factor, entities)
+    return iterative_calculate_grid3(box, epsilon, split_factor, entities)
 end
 
 """ Recursive algorithm for calculate_grid (see the calculate_grid docstring)
@@ -338,23 +338,73 @@ function recursive_calculate_grid(box::Box, epsilon::Float64, split_factor::Int6
 end
 
 """ An iterative algorithm for calculate_grid (see the calculate_grid docstring)
-This attempts to use a queue to refine the  algorithm in iterative_calculate_grid
-so we don't have to store large numbers of entities in the full boxes vector
-WARNING: This is not implemented yet
+This attempts to speed up iterative_calculate_grid by optimizing the last iteration.
+It uses box_full for the final checks rather than box_contents. This is because (only
+in the last iteration) the box contents aren't relevant. This function introduces a
+minimum iteration count of n=2 which will only slow down cases where epsilon is too big.
 """
-function queue_calculate_grid(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
+function iterative_calculate_grid3(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
     # compute the number of iterations required to get box sizes below epsilon
     # i.e. solve: grid_size/(split_factor)^n < epsilon
     # This should be 0 if the box size is already below epsilon
-    n::Int64 = ceil(log(box[2]/epsilon)/log(split_factor))
+    n::Int64 = max(ceil(log(box[2]/epsilon)/log(split_factor)), 2)
 
-    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, points)]
+    # full boxes must store both the box and the vector of points contained in the box
+    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, entities)]
     empty_boxes::Vector{Box} = [] # but the empty ones have no points in them
 
-    # TODO: Find a way to ignore entities we know are outside a given box
-    # (like the recursive method does) without storing large numbers of
-    # segments alongside the full boxes in the vector
-    error("Haven't implemented this yet")
+    split::Vector{Tuple{Box, Vector{<:Entity}}} = []
+
+    for i in 1:(n-1)
+        empty!(split)
+
+        # split all boxes in full_boxes
+        for box_e in full_boxes
+            for splt in split_box(box_e[1], split_factor) # attach the same set of entities to each split box
+                push!(split, (splt, box_e[2])) # with a split_factor of 2 this will only be 4 copies of the same thing
+            end
+        end
+
+        empty!(full_boxes)
+
+        # then filter out the empty ones
+        for box_e in split
+            # using box_full for the condition only shouldn't be faster as it would
+            # have to go through all entities before returning false and the true
+            # case requires calculating all entities anyway
+            entities_in_box::Vector{<:Entity} = box_contents(box_e[1], box_e[2])
+
+            if length(entities_in_box) > 0
+                push!(full_boxes, (box_e[1], entities_in_box))
+            else
+                push!(empty_boxes, box_e[1])
+            end
+        end
+    end
+
+    # now run the last iteration manually so we can use the box_full speed up
+    empty!(split)
+
+    # split all boxes in full_boxes
+    for box_e in full_boxes
+        for splt in split_box(box_e[1], split_factor) # attach the same set of entities to each split box
+            push!(split, (splt, box_e[2])) # with a split_factor of 2 this will only be 4 copies of the same thing
+        end
+    end
+
+    # empty!(full_boxes) # don't bother, we don't use it again
+    just_boxes::Vector{Box} = []
+
+    # then filter out the empty ones
+    for box_e in split
+        if box_full(box_e[1], box_e[2])
+            push!(just_boxes, box_e[1])
+        else
+            push!(empty_boxes, box_e[1])
+        end
+    end
+
+    return (just_boxes, empty_boxes)
 end
 
 """ An iterative algorithm for calculate_grid (see the calculate_grid docstring)
@@ -373,30 +423,30 @@ function iterative_calculate_grid(box::Box, epsilon::Float64, split_factor::Int6
         split::Vector{Tuple{Box, Vector{<:Entity}}} = []
 
         # split all boxes in full_boxes
-        for box in full_boxes
-            for splt in split_box(box[1], split_factor) # attach the same set of entities to each split box
-                push!(split, (splt, box[2]))
+        for box_e in full_boxes
+            for splt in split_box(box_e[1], split_factor) # attach the same set of entities to each split box
+                push!(split, (splt, box_e[2])) # with a split_factor of 2 this will only be 4 copies of the same thing
             end
         end
 
         empty!(full_boxes)
 
         # then filter out the empty ones
-        for box in split
-            entities_in_box::Vector{<:Entity} = box_contents(box[1], box[2])
+        for box_e in split
+            entities_in_box::Vector{<:Entity} = box_contents(box_e[1], box_e[2])
 
             if length(entities_in_box) > 0
-                push!(full_boxes, (box[1], entities_in_box))
+                push!(full_boxes, (box_e[1], entities_in_box))
             else
-                push!(empty_boxes, box[1])
+                push!(empty_boxes, box_e[1])
             end
         end
     end
 
     # then extract just the boxes from full_boxes, i.e. remove the entity vectors
     just_boxes::Vector{Box} = []
-    for box in full_boxes
-        push!(just_boxes, box[1])
+    for box_e in full_boxes
+        push!(just_boxes, box_e[1])
     end
 
     return (just_boxes, empty_boxes)
@@ -404,9 +454,10 @@ end
 
 """ An iterative algorithm for calculate_grid (see the calculate_grid docstring)
 This is like iterative_calculate_grid but just uses the global entity vector at
-each stage rather than storing refinements of this.
+each stage rather than storing refinements. WARNING: This is significantly slower
+than iterative_calculate_grid.
 """
-function iterative_calculate_grid2(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
+function __iterative_calculate_grid2(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
     # compute the number of iterations required to get box sizes below epsilon
     # i.e. solve: grid_size/(split_factor)^n < epsilon
     # This should be 0 if the box size is already below epsilon
@@ -420,14 +471,14 @@ function iterative_calculate_grid2(box::Box, epsilon::Float64, split_factor::Int
 
         # split all boxes in full_boxes
         for box in full_boxes
-            append!(split, box)
+            append!(split, split_box(box, split_factor))
         end
 
         empty!(full_boxes)
 
         # then filter out the empty ones
         for box in split
-            entities_in_box::Vector{<:Entity} = box_contents(box[1], entities)
+            entities_in_box::Vector{<:Entity} = box_contents(box, entities)
 
             if length(entities_in_box) > 0
                 push!(full_boxes, box)
@@ -438,6 +489,150 @@ function iterative_calculate_grid2(box::Box, epsilon::Float64, split_factor::Int
     end
 
     return (full_boxes, full_boxes)
+end
+
+
+### Calculating the grids without the empty boxes
+###
+""" Like calculate_grid but returns the final epsilon and the number of full
+boxes. This allows for ignoring empty boxes and in the final iteration
+counting full boxes rather than storing them. This is a modification of the
+iterative_calculate_grid3 algorithm
+"""
+function calculate_grid_f(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::Tuple{Float64, Int64}
+    # compute the number of iterations required to get box sizes below epsilon
+    # i.e. solve: grid_size/(split_factor)^n < epsilon
+    # This should be 0 if the box size is already below epsilon
+    n::Int64 = max(ceil(log(box[2]/epsilon)/log(split_factor)), 2)
+    final_epsilon::Float64 = box[2]/(split_factor)^n
+
+    # full boxes must store both the box and the vector of points contained in the box
+    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, entities)]
+
+    split::Vector{Tuple{Box, Vector{<:Entity}}} = []
+
+    for i in 1:(n-1)
+        empty!(split)
+
+        # split all boxes in full_boxes
+        for box_e in full_boxes
+            for splt in split_box(box_e[1], split_factor) # attach the same set of entities to each split box
+                push!(split, (splt, box_e[2])) # with a split_factor of 2 this will only be 4 copies of the same thing
+            end
+        end
+
+        empty!(full_boxes)
+
+        # then filter out the empty ones
+        for box_e in split
+            # using box_full for the condition only shouldn't be faster as it would
+            # have to go through all entities before returning false and the true
+            # case requires calculating all entities anyway
+            entities_in_box::Vector{<:Entity} = box_contents(box_e[1], box_e[2])
+
+            if length(entities_in_box) > 0
+                push!(full_boxes, (box_e[1], entities_in_box))
+            end
+        end
+    end
+
+    # now run the last iteration manually so we can use the box_full speed up
+    empty!(split)
+
+    # split all boxes in full_boxes
+    for box_e in full_boxes
+        for splt in split_box(box_e[1], split_factor) # attach the same set of entities to each split box
+            push!(split, (splt, box_e[2])) # with a split_factor of 2 this will only be 4 copies of the same thing
+        end
+    end
+
+    # empty!(full_boxes) # don't bother, we don't use it again
+    full_count::Int64 = 0
+
+    # then filter out the empty ones
+    for box_e in split
+        if box_full(box_e[1], box_e[2])
+            full_count += 1
+        end
+    end
+
+    return (final_epsilon, full_count)
+end
+
+
+
+
+
+""" Like calculate_grid_f but returns a vector of intermediate epsilons and
+a vector of intermediate box counts. All given entities are assumed to be in
+the initial box. The entities array is also expected to be non-empty.
+"""
+function calculate_grids(box::Box, epsilon::Float64, split_factor::Int64, entities::Vector{<:Entity})::Tuple{Vector{<:Float64}, Vector{<:Int64}}
+    # compute the number of iterations required to get box sizes below epsilon
+    # i.e. solve: grid_size/(split_factor)^n < epsilon
+    # This should be 0 if the box size is already below epsilon
+    n::Int64 = max(ceil(log(box[2]/epsilon)/log(split_factor)), 2)
+
+    epsilons::Vector{Float64} = [box[2]]
+    counts::Vector{Int64} = [1]
+
+    # full boxes must store both the box and the vector of points contained in the box
+    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, entities)]
+
+    split::Vector{Tuple{Box, Vector{<:Entity}}} = []
+
+    for i in 1:(n-1)
+        empty!(split)
+
+        # split all boxes in full_boxes
+        for box_e in full_boxes
+            for splt in split_box(box_e[1], split_factor) # attach the same set of entities to each split box
+                push!(split, (splt, box_e[2])) # with a split_factor of 2 this will only be 4 copies of the same thing
+            end
+        end
+
+        empty!(full_boxes)
+
+        # then filter out the empty ones
+        for box_e in split
+            # using box_full for the condition only shouldn't be faster as it would
+            # have to go through all entities before returning false and the true
+            # case requires calculating all entities anyway
+            entities_in_box::Vector{<:Entity} = box_contents(box_e[1], box_e[2])
+
+            if length(entities_in_box) > 0
+                push!(full_boxes, (box_e[1], entities_in_box))
+            end
+        end
+
+        # store the results for this iteration
+        push!(epsilons, full_boxes[1][1][2]) # 1st box, box component of the (box, entities) pair, box epsilon
+        push!(counts, length(full_boxes))
+    end
+
+    # now run the last iteration manually so we can use the box_full speed up
+    empty!(split)
+
+    # split all boxes in full_boxes
+    for box_e in full_boxes
+        for splt in split_box(box_e[1], split_factor) # attach the same set of entities to each split box
+            push!(split, (splt, box_e[2])) # with a split_factor of 2 this will only be 4 copies of the same thing
+        end
+    end
+
+    full_count::Int64 = 0
+
+    # then filter out the empty ones
+    for box_e in split
+        if box_full(box_e[1], box_e[2])
+            full_count += 1
+        end
+    end
+
+    push!(epsilons, box[2]/(split_factor)^n)
+    push!(counts, full_count)
+
+    return (epsilons, counts)
 end
 
 end
