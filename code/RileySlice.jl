@@ -2,7 +2,7 @@
 """
 module RileySlice
 
-# export
+export list_riley_points
 
 import Symbolics
 import PolynomialRoots
@@ -91,13 +91,12 @@ function riley_points_from_rational(p::Int, q::Int)::Vector{Complex}
     # high a degree for Symbolics to solve
 
     minus_coeffs = extract_coeffs(tr(word) - 2, z)
-    #plus_coeffs = extract_coeffs(tr(word) + 2, z)
+    plus_coeffs = extract_coeffs(tr(word) + 2, z)
 
     minus_roots = PolynomialRoots.roots(minus_coeffs)
-    #plus_roots = PolynomialRoots.roots(plus_coeffs)
+    plus_roots = PolynomialRoots.roots(plus_coeffs)
 
-    # return Complex.([minus_roots; plus_roots])
-    return Complex.(minus_roots)
+    return unique(Complex.([minus_roots; plus_roots]))
 end
 
 """ Returns a vector of all unique non-negative rational
@@ -131,26 +130,7 @@ function list_riley_points(den_limit::Int)::Vector{Complex}
     end
     println()
 
-    return points
+    return unique(points)
 end
 
-points = list_riley_points(20)
-println("generated points")
-# make the type more strict because I was stupid and typed
-# everything as strictly as I could when there's no performance benefit
-
-xs, ys = split_points(complex_to_points(ComplexF64.(points)))
-
-plot_thing = plot(xs, ys,
-    seriestype = :scatter,
-    aspect_ratio = :equal,
-    fmt = :svg,
-    ms = 0.3,
-    mc = :black
-)
-
-savefig(plot_thing, "riley_slice_graph2.svg")
-
 end
-
-RileySlice.plot_thing
