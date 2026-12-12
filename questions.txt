@@ -1,8 +1,3 @@
-Do we know if the boxcounting dimension will be the same as the Hausdorff dimension, i.e. if my boxcounting program can approach a number will it be the Hausdorff dimension?
-
-
-
-
 different conventions on how words are written
 
 Euclidian group preserves distance (rotations, reflections, and shifts)
@@ -30,3 +25,37 @@ ParallelComputing.jl
 MPI
 native multithreading
 
+
+
+
+Try prove that if you have a Hausdorff space and quotient by a discrete group you get a Hausdorff space (hausdorff = separate items by balls)
+
+Prove that there are only two cyclic groups
+
+learn what an index is (of one group into the other) number of cosets
+ping pong lemma
+
+giogle youtube fundamental group of the circle
+
+Jeroen busy at 1:30 tomorrow
+
+Pierre Albin Algebreic Topology (youtube series Mat Neth) watch the whole series
+
+look at isometric (Beardon book pdf) disks and what they are.
+
+good background: file:///C:/Users/nelso/Desktop/Elzenaar.pdf
+
+[1 2; 0 1] [1 0; 2 1] prove that these generators give a free group using Ping Pong
+free means no non-trivial word give you the identity
+
+Wiertinger representations
+
+normal subgroups and quotients
+
+
+
+
+
+Julia advice from Thomas
+Use Nemo directly to solve the Polynomials (get rid of Symbolics.jl)
+Two Books: file:///C:/Users/nelso/Desktop/projects/mathwork/Conbinatorics%20on%20words%20(stuff%20abt%20Christoffel%20words).pdf

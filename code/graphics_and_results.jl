@@ -9,8 +9,7 @@ begin
 	using StaticArrays
 	using Plots
 	using LinearAlgebra
-	using BenchmarkTools
-
+ 
 	include("./Base.jl")
 	using .Base # we want everything that Base exports
 
@@ -21,7 +20,7 @@ begin
 	using .Graphing
 
 	md""" Package imports
-	""" 
+	"""
 end
 
 # ╔═╡ da73e1e6-74cc-4c12-a021-854764c5e2a1
@@ -44,14 +43,14 @@ md""" ## The Koch Curve
 
 # ╔═╡ f360bacb-3773-4902-8064-845dae8a672e
 begin
-	koch_epsilon::Float64 = 0.01 # the side length of the box counting grid cells
-	depth::Int64 = 7 # the depth to which the Koch curve is calculated
+	koch_epsilon::Real = 0.01 # the side length of the box counting grid cells
+	depth::Int = 3 # the depth to which the Koch curve is calculated
 
 	# graph style stuff
-	enable_koch_graph::Bool = true # should we plot a graph
+	enable_koch_graph::Bool = false # should we plot a graph
 
 	full_square::Bool = false # should the full green square show (top half empty)
-	top_line::Float64 = 0.5 # parts of the graph above this can be cut off
+	top_line::Real = 0.5 # parts of the graph above this can be cut off
 	# NOTE: making top_line=0.3 causes the squares that start below 0.3 but end above
 	# it to push the graph up to 0.5 anyway :(
 
@@ -61,8 +60,8 @@ end
 
 # ╔═╡ d3a0c740-b0c4-411e-9afc-c139253c2b06
 begin
-	include("./KochSnowflake.jl")
-	using .KochSnowflake 
+	include("curves/KochSnowflake.jl")
+	using .KochSnowflake
 
 	koch_stats = @timed generate_snowflake(depth)
 	snowflake = koch_stats.value
@@ -132,8 +131,8 @@ md""" ## The Mandelbrot Set
 
 # ╔═╡ 9fd1b419-99e1-4e58-be49-bb2ac6c84cb2
 begin
-	mandel_epsilon::Float64 = 0.01
-	enable_mandel_graph::Bool = true
+	mandel_epsilon::Real = 0.01
+	enable_mandel_graph::Bool = false
 
 	md""" Constants
 	"""
@@ -141,7 +140,7 @@ end
 
 # ╔═╡ 2fe5cbbb-1a53-4eca-a9ae-661398856e76
 begin
-	include("MandelbrotSet.jl")
+	include("curves/MandelbrotSet.jl")
 	using .MandelbrotSet
 
 	mandel_stats = @timed generate_boundary_set(-2.0,2.0,-2.0,2.0,0.001,20,0.001)
@@ -193,7 +192,7 @@ begin
 	mandel_D = box_dim(length(mandel_full_boxes),final_mandel_epsilon)
 	mandel_Expected = 2
 	mandel_err = abs(mandel_Expected - mandel_D)
-
+ 
 	md"""
 	#### Results
 	- Epsilon: $final_mandel_epsilon
@@ -232,10 +231,10 @@ md""" ## Julia Sets
 
 # ╔═╡ a10fcbc3-3bed-49f1-a7d9-39976f06465c
 begin
-	julia_epsilon::Float64 = 0.001
-	julia_set_neighborhood::Float64 = 0.0001
+	julia_epsilon::Real = 0.001
+	julia_set_neighborhood::Real = 0.0001
 	enable_julia_graph::Bool = false
-	c::ComplexF64 = -0.1 - 0.5im
+	c::Complex = -0.1 - 0.5im
 
 	md""" Constants
 	"""
@@ -243,7 +242,7 @@ end
 
 # ╔═╡ 959b9c98-0f30-4da6-bf90-81b38f88769d
 begin
-	include("JuliaSet.jl")
+	include("curves/JuliaSet.jl")
 	using .JuliaSet 
 
 	julia_stats = @timed generate_julia_boundary_set(c,-2.0,2.0,-2.0,2.0,0.001,20,julia_set_neighborhood)
@@ -311,13 +310,11 @@ end
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
-BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 
 [compat]
-BenchmarkTools = "~1.8.0"
 Plots = "~1.41.8"
 StaticArrays = "~1.9.25"
 """
@@ -328,7 +325,7 @@ PLUTO_MANIFEST_TOML_CONTENTS = """
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "9e816f9b65a190c3cd039bf751557336a0b51bdd"
+project_hash = "561077479cbda729c90f58a4fd068d9e58dbecb1"
 
 [[deps.AliasTables]]
 deps = ["PtrArrays", "Random"]
@@ -348,13 +345,6 @@ version = "1.11.0"
 [[deps.Base64]]
 uuid = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"
 version = "1.11.0"
-
-[[deps.BenchmarkTools]]
-deps = ["Compat", "JSON", "Logging", "PrecompileTools", "Printf", "Profile", "Statistics", "UUIDs"]
-git-tree-sha1 = "9670d3febc2b6da60a0ae57846ba74670290653f"
-registries = "General"
-uuid = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
-version = "1.8.0"
 
 [[deps.Bzip2_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -407,17 +397,6 @@ git-tree-sha1 = "0737a3e59f9d94957f5b177fa2ca40901636b85b"
 registries = "General"
 uuid = "5ae59095-9a9b-59fe-a467-6f913c188581"
 version = "0.13.4"
-
-[[deps.Compat]]
-deps = ["TOML", "UUIDs"]
-git-tree-sha1 = "9d8a54ce4b17aa5bdce0ea5c34bc5e7c340d16ad"
-registries = "General"
-uuid = "34da2185-b29b-5c13-b0c7-acf172513d20"
-version = "4.18.1"
-weakdeps = ["Dates", "LinearAlgebra"]
-
-    [deps.Compat.extensions]
-    CompatLinearAlgebraExt = "LinearAlgebra"
 
 [[deps.CompilerSupportLibraries_jll]]
 deps = ["Artifacts", "Libdl"]
@@ -972,11 +951,6 @@ version = "1.6.1"
 [[deps.Printf]]
 deps = ["Unicode"]
 uuid = "de0858da-6303-5e67-8744-51eddeeeb8d7"
-version = "1.11.0"
-
-[[deps.Profile]]
-deps = ["StyledStrings"]
-uuid = "9abbd945-dff8-562f-b5e8-e1ebf5ef1b79"
 version = "1.11.0"
 
 [[deps.PtrArrays]]

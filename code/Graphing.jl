@@ -32,7 +32,7 @@ end
 
 """ Calls fill_box on every box in the given vector
 """
-function fill_boxes(plot::Plots.Plot, boxes::Vector{Box}, red::Bool = false, border::Bool = false)::Nothing
+function fill_boxes(plot::Plots.Plot, boxes::Vector{Box}, red::Bool = false, border::Bool = false)
     for box in boxes
         fill_box(plot, box, red, border)
     end

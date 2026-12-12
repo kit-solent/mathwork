@@ -4,14 +4,14 @@ module JuliaSet
 
 export test_divergence, test_julia_boundary, generate_julia_set, generate_julia_boundary_set
 
-include("./Base.jl")
+include("../Base.jl")
 using .Base
 
 """ Returns true if the given point remains bounded by the given bound after n
 iterations of the z_{n+1} = z_n^2 + c Julia set process. This function assumes
 that the given z0 is bounded by the given bound
 """
-function test_divergence(z0::ComplexF64, c::ComplexF64, bound::Float64, n::Int64)::Bool
+function test_divergence(z0::Complex, c::Complex, bound::Real, n::Int64)::Bool
     z = z0
 
     for i in 1:n
@@ -31,7 +31,7 @@ computed by going neighborhood length along the 4 cardinal directions, are
 tested and c passes only if at least one of those points fails, i.e. is not
 a Mandelbrot point.
 """
-function test_julia_boundary(z0::ComplexF64, c::ComplexF64, n::Int64, neighborhood::Float64, bound::Float64 = 2.0)::Bool
+function test_julia_boundary(z0::Complex, c::Complex, n::Int64, neighborhood::Real, bound::Real = 2.0)::Bool
     return test_divergence(z0, c, bound, n) && !all((
         test_divergence(z0 + neighborhood, c, bound, n),
         test_divergence(z0 - neighborhood, c, bound, n),
@@ -45,17 +45,17 @@ r_min <= Re(z) <= r_max, i_min <= Im(z) <= i_max that are in the
 Julia set for the given bound, c, and n.
 """
 function generate_julia_set(
-    c::ComplexF64,
-    r_min::Float64,
-    r_max::Float64,
-    i_min::Float64,
-    i_max::Float64,
+    c::Complex,
+    r_min::Real,
+    r_max::Real,
+    i_min::Real,
+    i_max::Real,
 
-    delta::Float64,
+    delta::Real,
     n::Int64;
-    bound::Float64 = 2.0)::Vector{ComplexF64}
+    bound::Real = 2.0)::Vector{Complex}
 
-    result::Vector{ComplexF64} = []
+    result::Vector{Complex} = []
     for r in r_min:delta:r_max
         for i in i_min:delta:i_max
             if test_divergence(r+i*im, c, bound, n)
@@ -70,18 +70,18 @@ end
 """ like generate_julia_set but only generates boundary points
 """
 function generate_julia_boundary_set(
-    c::ComplexF64,
-    r_min::Float64,
-    r_max::Float64,
-    i_min::Float64,
-    i_max::Float64,
+    c::Complex,
+    r_min::Real,
+    r_max::Real,
+    i_min::Real,
+    i_max::Real,
 
-    delta::Float64,
+    delta::Real,
     n::Int64,
-    neighborhood::Float64;
-    bound::Float64 = 2.0)::Vector{ComplexF64}
+    neighborhood::Real;
+    bound::Real = 2.0)::Vector{Complex}
 
-    result::Vector{ComplexF64} = []
+    result::Vector{Complex} = []
     for r in r_min:delta:r_max
         for i in i_min:delta:i_max
             if test_julia_boundary(r+i*im, c, n, neighborhood, bound)
