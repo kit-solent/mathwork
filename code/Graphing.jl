@@ -11,7 +11,7 @@ using .Base
 
 """ Adds a little transparent box to the existing graph with plot!(...)
 """
-function fill_box(plot::Plots.Plot, box::Box, red::Bool = false, border::Bool = false)::Nothing
+function fill_box(plot, box, red = false, border = false)
     plot!(
         plot, # add to an existing plot
         Shape([
@@ -30,9 +30,9 @@ function fill_box(plot::Plots.Plot, box::Box, red::Bool = false, border::Bool = 
     nothing
 end
 
-""" Calls fill_box on every box in the given vector
+""" Calls fill_box on every box in the given vector of boxes
 """
-function fill_boxes(plot::Plots.Plot, boxes::Vector{Box}, red::Bool = false, border::Bool = false)
+function fill_boxes(plot, boxes, red = false, border = false)
     for box in boxes
         fill_box(plot, box, red, border)
     end

@@ -15,7 +15,7 @@ the given bound after n iterations of the Julia set process z^2 + c.
 Note that as the whole Mandelbrot set is within |z| <= 2 we can use
 this as a sensible bound
 """
-function test_point(c::ComplexF64, n::Int, bound::Real = 2.0)::Bool
+function test_point(c, n, bound = 2.0)
     return JuliaSet.test_divergence(0.0+0.0im, c, bound, n)
 end
 
@@ -25,7 +25,7 @@ computed by going neighborhood length along the 4 cardinal directions, are
 tested and c passes only if at least one of those points fails, i.e. is not
 a Mandelbrot point.
 """
-function test_boundary(c::ComplexF64, n::Int, neighborhood::Real, bound::Real = 2.0)::Bool
+function test_boundary(c, n, neighborhood, bound = 2.0)
     return test_point(c, n, bound) && !all((
         test_point(c + neighborhood, n, bound),
         test_point(c - neighborhood, n, bound),
@@ -39,16 +39,11 @@ r_min <= Re(z) <= r_max, i_min <= Im(z) <= i_max that are in the
 mandelbrot set for the given bound and n.
 """
 function generate_set(
-    r_min::Real,
-    r_max::Real,
-    i_min::Real,
-    i_max::Real,
+    r_min, r_max, i_min, i_max,
+    delta, n;
+    bound = 2.0)
 
-    delta::Real,
-    n::Int;
-    bound::Real = 2.0)::Vector{ComplexF64}
-
-    result::Vector{ComplexF64} = []
+    result = []
     for r in r_min:delta:r_max
         for i in i_min:delta:i_max
             if test_point(r+i*im, n, bound)
@@ -63,17 +58,12 @@ end
 """ like generate_set but only generates boundary points
 """
 function generate_boundary_set(
-    r_min::Real,
-    r_max::Real,
-    i_min::Real,
-    i_max::Real,
+    r_min, r_max, i_min, i_max,
 
-    delta::Real,
-    n::Int,
-    neighborhood::Real;
-    bound::Real = 2.0)::Vector{ComplexF64}
+    delta, n, neighborhood;
+    bound = 2.0)
 
-    result::Vector{ComplexF64} = []
+    result = []
     for r in r_min:delta:r_max
         for i in i_min:delta:i_max
             if test_boundary(r+i*im, n, neighborhood, bound)

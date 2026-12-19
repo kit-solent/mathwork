@@ -17,16 +17,16 @@ Entity = Union{Vec2, Segment} # a fractal can be represented by points or line s
 
 """ Rotates the given Vec2 by the given amount theta in radians
 """
-function rot_vec2(vec2::Vec2, theta::Real)::Vec2
+function rot_vec2(vec2, theta)
     return [cos(theta) -sin(theta); sin(theta) cos(theta)] * vec2
 end
 
 """ Converts a vector of points into a vector of x values and
 a vector of y values
 """
-function split_points(points::Line)::NTuple{2, Vector{Real}}
-    xs::Vector{Real} = []
-    ys::Vector{Real} = []
+function split_points(points)
+    xs = []
+    ys = []
 
     for point in points
         push!(xs, point[1])
@@ -39,17 +39,17 @@ end
 """ Converts a vector of complex numbers into a vector of real
 values and a vector of imaginary values like in split_points
 """
-function complex_to_vectors(points)::NTuple{2, Vector{Real}}
+function complex_to_vectors(points)
     return split_points(complex_to_points(points))
 end
 
 """ Converts a vector of complex numbers into a vector of Vec2 points
 """
-function complex_to_points(nums)::Vector{Vec2}
-    result::Vector{Vec2} = []
+function complex_to_points(nums)
+    result = []
 
     for num in nums
-        push!(result, [real(num), imag(num)])
+        push!(result, Vec2([real(num), imag(num)]))
     end
 
     return result

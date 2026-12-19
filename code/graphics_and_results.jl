@@ -9,12 +9,12 @@ begin
 	using StaticArrays
 	using Plots
 	using LinearAlgebra
- 
+
 	include("./Base.jl")
 	using .Base # we want everything that Base exports
 
 	include("./BoxCounting.jl")
-	using .BoxCounting 
+	using .BoxCounting
 
 	include("./Graphing.jl")
 	using .Graphing
@@ -28,14 +28,14 @@ begin
 	const DRAW_BOXCOUNT_BORDERS = true
 
 	# graph resolution, only a fallback really as we're making svg graphs
-	const DPI::Int64 = 400
+	const DPI = 400
 
 	# the factor by which to split side lengths at each step
-	const SPLIT_FACTOR::Int64 = 2
+	const SPLIT_FACTOR = 2
 
 	md""" Global settings
-	""" 
-end 
+	"""
+end
 
 # ╔═╡ 5472af24-32f3-4770-bdf8-94822dd39f65
 md""" ## The Koch Curve
@@ -43,14 +43,14 @@ md""" ## The Koch Curve
 
 # ╔═╡ f360bacb-3773-4902-8064-845dae8a672e
 begin
-	koch_epsilon::Real = 0.01 # the side length of the box counting grid cells
-	depth::Int = 3 # the depth to which the Koch curve is calculated
+	const koch_epsilon = 0.01 # the side length of the box counting grid cells
+	const depth = 3 # the depth to which the Koch curve is calculated
 
 	# graph style stuff
-	enable_koch_graph::Bool = false # should we plot a graph
+	const enable_koch_graph = false # should we plot a graph
 
-	full_square::Bool = false # should the full green square show (top half empty)
-	top_line::Real = 0.5 # parts of the graph above this can be cut off
+	const full_square = false # should the full green square show (top half empty)
+	const top_line = 0.5 # parts of the graph above this can be cut off
 	# NOTE: making top_line=0.3 causes the squares that start below 0.3 but end above
 	# it to push the graph up to 0.5 anyway :(
 
@@ -68,10 +68,10 @@ begin
 	snowflake_time = koch_stats.time
 
 	snowflake_line = KochSnowflake.dsegs2points(snowflake)
-	snowflake_segments::Vector{Segment} = KochSnowflake.dsegs2segments(snowflake)
+	snowflake_segments = KochSnowflake.dsegs2segments(snowflake)
 
 	# now construct a box that covers the whole snowflake and start chopping it up
-	koch_box::Box = Box((Vec2([-0.01, -0.01]), 1.02))
+	koch_box = Box((Vec2([-0.01, -0.01]), 1.02))
 
 	koch_stats = @timed calculate_grid(koch_box, koch_epsilon, SPLIT_FACTOR, snowflake_segments)
 	koch_full_boxes, koch_empty_boxes = koch_stats.value
@@ -131,8 +131,8 @@ md""" ## The Mandelbrot Set
 
 # ╔═╡ 9fd1b419-99e1-4e58-be49-bb2ac6c84cb2
 begin
-	mandel_epsilon::Real = 0.01
-	enable_mandel_graph::Bool = false
+	const mandel_epsilon = 0.01
+	const enable_mandel_graph = false
 
 	md""" Constants
 	"""
@@ -147,7 +147,7 @@ begin
 	mandel_set_time = mandel_stats.time
 	mandel_points = complex_to_points(mandel_stats.value)
 
-	mandel_box::Box = Box((Vec2((-2.01, -1.25)), 2.75))
+	mandel_box = Box((Vec2((-2.01, -1.25)), 2.75))
 
 	mandel_stats = @timed calculate_grid(mandel_box, mandel_epsilon, SPLIT_FACTOR, mandel_points)
 	mandel_full_boxes, mandel_empty_boxes = mandel_stats.value
@@ -192,7 +192,7 @@ begin
 	mandel_D = box_dim(length(mandel_full_boxes),final_mandel_epsilon)
 	mandel_Expected = 2
 	mandel_err = abs(mandel_Expected - mandel_D)
- 
+
 	md"""
 	#### Results
 	- Epsilon: $final_mandel_epsilon
@@ -219,7 +219,7 @@ begin
 	plot(
 		title = "Error vs epsilon",
 		label = "",
-	
+
 		epsilons,
 		@. abs(box_dim(counts, epsilons) - 2) # vectorise the error calculation
 	)
@@ -231,10 +231,10 @@ md""" ## Julia Sets
 
 # ╔═╡ a10fcbc3-3bed-49f1-a7d9-39976f06465c
 begin
-	julia_epsilon::Real = 0.001
-	julia_set_neighborhood::Real = 0.0001
-	enable_julia_graph::Bool = false
-	c::Complex = -0.1 - 0.5im
+	const julia_epsilon = 0.001
+	const julia_set_neighborhood = 0.0001
+	const enable_julia_graph = false
+	const c = -0.1 - 0.5im
 
 	md""" Constants
 	"""
@@ -243,13 +243,13 @@ end
 # ╔═╡ 959b9c98-0f30-4da6-bf90-81b38f88769d
 begin
 	include("curves/JuliaSet.jl")
-	using .JuliaSet 
+	using .JuliaSet
 
 	julia_stats = @timed generate_julia_boundary_set(c,-2.0,2.0,-2.0,2.0,0.001,20,julia_set_neighborhood)
 	julia_set_time = julia_stats.time
 	julia_points = complex_to_points(julia_stats.value)
 
-	julia_box::Box = Box((Vec2((-2.1, -2.1)), 4.2))
+	julia_box = Box((Vec2((-2.1, -2.1)), 4.2))
 
 	julia_stats = @timed calculate_grid(julia_box, julia_epsilon, SPLIT_FACTOR, julia_points)
 	julia_full_boxes, julia_empty_boxes = julia_stats.value

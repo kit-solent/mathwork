@@ -1,0 +1,12 @@
+# Julia
+Manifest.toml
+*.jl.cov
+*.jl.*.cov
+*.jl.mem
+
+# Temporary checkpoint files
+*.tmp-*
+
+# Editor / OS
+.DS_Store
+*.swp

@@ -1,0 +1,20 @@
+{
+  "merged_by": "parabolic-riley-slice scripts/pleating_ray_loader.jl --merge-all",
+  "merged_utc": "2026-12-09",
+  "outer_source": "parabolic-riley-slice data/reference_run/rays (2298 rays, stored Float64, unmodified)",
+  "eye_source": "phd-code/riley-slice-build.jl/runs continuation curves (union of continuations-500-20261103, continuations-925-resumed-20261103, continuations-100-20261103, continuation-batch-diagnostic, benchmark and scale runs), deduplicated by alpha slope preferring complete status, then more samples, then higher precision",
+  "selection_parameters": {
+    "theta_range": "full [0, 2*pi]",
+    "stride": 1,
+    "max_q": "none (all denominators)",
+    "filters": "none"
+  },
+  "counts": {
+    "rays": 2298,
+    "rays_with_eye_continuation": 1543,
+    "outer_samples": 6296752,
+    "eye_samples": 1860858,
+    "total_samples": 8157610
+  },
+  "note": "Numerical candidate data only: not a discreteness, faithfulness, or geometric pleating certificate."
+}

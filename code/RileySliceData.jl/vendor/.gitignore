@@ -1,0 +1,16 @@
+**/Manifest*.toml
+**/.DS_Store
+**/.julia/
+**/__pycache__/
+
+# Local editor state and Julia profiling output
+**/.zed/
+**/.vscode/
+**/*.cov
+**/*.mem
+
+# Persistent local package and precompilation cache used by ./julia-project
+.depot/
+
+# The interactive application lockfile is reproducible source, unlike library manifests.
+!envs/interactive/Manifest.toml

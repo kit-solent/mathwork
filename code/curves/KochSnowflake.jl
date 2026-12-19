@@ -14,12 +14,12 @@ using .Base
 """ Takes a line given as a vector of Vec2 points and returns a vector
 of line segments
 """
-function segment_line(line::Line)::Vector{Segment}
+function segment_line(line)
     if length(line) < 2
         error("Attempting to segment a line with less that two points.")
     end
 
-    segments::Vector{Segment} = []
+    segments = []
 
     for i in 1:(length(line)-1)
         push!(segments, (line[i], line[i+1]))
@@ -34,7 +34,7 @@ returns a vector of DSegments representing the snowflake step
 If randomize is true the normal vector has a 50% chance of having its
 direction flipped before the segment is stepped
 """
-function step_segment(segment::Segment, normal::Vec2, randomize::Bool = false)::Vector{DSegment}
+function step_segment(segment, normal, randomize = false)
     normal = normalize(normal)
 
     # randomization
@@ -80,8 +80,8 @@ new segments as per the Koch snowflake rules and returns the result.
 If randomize is true then the direction of Koch snowflake spikes are
 randomized.
 """
-function step_snowflake(nflake::Vector{DSegment}, randomize::Bool = false)
-    new_segments::Vector{DSegment} = []
+function step_snowflake(nflake, randomize = false)
+    new_segments = []
 
     for segment in nflake
         append!(new_segments, step_segment(segment[1], segment[2], randomize))
@@ -92,8 +92,8 @@ end
 
 """ Converts a vector of Segments into a vector of points
 """
-function segs2points(segments::Vector{Segment})::Line
-    points::Line = []
+function segs2points(segments)
+    points = []
 
     for segment in segments
         # add the first point of each segment
@@ -108,8 +108,8 @@ end
 
 """ Converts a vector of DSegments into a vector of Segments
 """
-function dsegs2segments(segments::Vector{DSegment})::Vector{Segment}
-    segs::Vector{Segment} = []
+function dsegs2segments(segments)
+    segs = []
 
     for segment in segments
         # add the first point of each segment
@@ -121,14 +121,14 @@ end
 
 """ Converts a vector of DSegments into a vector of points
 """
-function dsegs2points(segments::Vector{DSegment})::Vector{Vec2}
+function dsegs2points(segments)
     segs2points(dsegs2segments(segments))
 end
 
 """ Converts a vector of DSegments into a vector of normal vectors
 """
-function dsegs2norms(segments::Vector{DSegment})::Vector{Vec2}
-    norms::Vector{Vec2} = []
+function dsegs2norms(segments)
+    norms = []
 
     for segment in segments
         push!(norms, segment[2])
@@ -140,13 +140,13 @@ end
 """ Generates a Koch curve to the given depth. If randomize is true
 then the directions of the snowflake spikes are randomized
 """
-function generate_snowflake(depth::Int64, randomize::Bool = false)::Vector{DSegment}
+function generate_snowflake(depth, randomize = false)
     # start by constructing the koch snowflake to the given depth
     # the snowflake is represented as a vector of points and normals
-    snowflake::Vector{DSegment} = [DSegment((
+    snowflake = DSegment[(
         Segment((0.0, 0.0), (1.0, 0.0)), # line from the origin to x=1
         Vec2(0.0, 1.0) # the normal vector points straight up
-    ))]
+    )]
 
     for i in 1:depth
         snowflake = step_snowflake(snowflake, randomize)

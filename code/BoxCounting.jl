@@ -245,7 +245,7 @@ end
 """ Given a Box and a Vec2 value representing a point returns true if
 any the point is (non-strictly) inside the box
 """
-function entity_in_box(box::Box, point::Vec2)
+function entity_in_box(box, point)
     # the point is (x,y)
     x = point[1]
     y = point[2]
@@ -279,7 +279,7 @@ end
 """ Given a Box and a vector of entities (Segment or Vec2 points) returns true
 if the box contains an entity
 """
-function box_full(box::Box, entities::Vector{<:Entity})::Bool
+function box_full(box, entities)
     for entity in entities
         if entity_in_box(box, entity)
             return true
@@ -289,22 +289,22 @@ function box_full(box::Box, entities::Vector{<:Entity})::Bool
     return false
 end
 
-""" Takes a box::Box, an epsilon::Real, a split_factor::Int, and
-a list of entities::Vector{<:Entity} (either segments or points).
-Recursively splits boxes by split_factor and eliminates those without a
-portion of curve in them. Each sub-square is computed using only the portion
-of the curve known to be in its parent cell. Returns a tuple with the vector
-of full squares and the vector of empty squares in that order. Because big and
-empty squares are not further computed the empty squares can be of different
-sizes. All given entities are expected to be in the box.
+""" Takes a box, an epsilon, a split_factor, and a list of entities
+(either segments or points). Recursively splits boxes by split_factor
+and eliminates those without a portion of curve in them. Each sub-square
+is computed using only the portion of the curve known to be in its parent
+cell. Returns a tuple with the vector of full squares and the vector of
+empty squares in that order. Because big and empty squares are not
+further computed the empty squares can be of differentsizes. All
+given entities are expected to be in the box.
 """
-function calculate_grid(box::Box, epsilon::Real, split_factor::Int, entities::Vector{<:Entity})
+function calculate_grid(box, epsilon, split_factor, entities)
     return iterative_calculate_grid3(box, epsilon, split_factor, entities)
 end
 
 """ Recursive algorithm for calculate_grid (see the calculate_grid docstring)
 """
-function recursive_calculate_grid(box::Box, epsilon::Real, split_factor::Int, entities::Vector{<:Entity})
+function recursive_calculate_grid(box, epsilon, split_factor, entities)
     # first handle the base case where this box is small enough
     if box[2] < epsilon
         if length(entities) > 0 # i.e. if the box has some entity in it
@@ -316,12 +316,12 @@ function recursive_calculate_grid(box::Box, epsilon::Real, split_factor::Int, en
 
     grid = split_box(box, split_factor)
 
-    full_boxes::Vector{Box} = []
-    empty_boxes::Vector{Box} = []
+    full_boxes = []
+    empty_boxes = []
 
     for cell in grid
         # find the segments in this cell
-        entities_in_cell::Vector{<:Entity} = box_contents(cell, entities)
+        entities_in_cell = box_contents(cell, entities)
 
         if length(entities_in_cell) == 0 # if this cell is empty
             push!(empty_boxes, cell) # then just add it to the empty ones
@@ -343,17 +343,17 @@ It uses box_full for the final checks rather than box_contents. This is because 
 in the last iteration) the box contents aren't relevant. This function introduces a
 minimum iteration count of n=2 which will only slow down cases where epsilon is too big.
 """
-function iterative_calculate_grid3(box::Box, epsilon::Real, split_factor::Int, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
+function iterative_calculate_grid3(box, epsilon, split_factor, entities)
     # compute the number of iterations required to get box sizes below epsilon
     # i.e. solve: grid_size/(split_factor)^n < epsilon
     # This should be 0 if the box size is already below epsilon
-    n::Int = max(ceil(log(box[2]/epsilon)/log(split_factor)), 2)
+    n = max(ceil(log(box[2]/epsilon)/log(split_factor)), 2)
 
     # full boxes must store both the box and the vector of points contained in the box
-    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, entities)]
-    empty_boxes::Vector{Box} = [] # but the empty ones have no points in them
+    full_boxes = [(box, entities)]
+    empty_boxes = [] # but the empty ones have no points in them
 
-    split::Vector{Tuple{Box, Vector{<:Entity}}} = []
+    split = []
 
     for i in 1:(n-1)
         empty!(split)
@@ -372,7 +372,7 @@ function iterative_calculate_grid3(box::Box, epsilon::Real, split_factor::Int, e
             # using box_full for the condition only shouldn't be faster as it would
             # have to go through all entities before returning false and the true
             # case requires calculating all entities anyway
-            entities_in_box::Vector{<:Entity} = box_contents(box_e[1], box_e[2])
+            entities_in_box = box_contents(box_e[1], box_e[2])
 
             if length(entities_in_box) > 0
                 push!(full_boxes, (box_e[1], entities_in_box))
@@ -392,8 +392,8 @@ function iterative_calculate_grid3(box::Box, epsilon::Real, split_factor::Int, e
         end
     end
 
-    # empty!(full_boxes) # don't bother, we don't use it again
-    just_boxes::Vector{Box} = []
+    # empty!(full_boxes) # don't bother, we don't use it again, gc can deal with it
+    just_boxes = []
 
     # then filter out the empty ones
     for box_e in split
@@ -409,18 +409,18 @@ end
 
 """ An iterative algorithm for calculate_grid (see the calculate_grid docstring)
 """
-function iterative_calculate_grid(box::Box, epsilon::Real, split_factor::Int, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
+function iterative_calculate_grid(box, epsilon, split_factor, entities)
     # compute the number of iterations required to get box sizes below epsilon
     # i.e. solve: grid_size/(split_factor)^n < epsilon
     # This should be 0 if the box size is already below epsilon
-    n::Int = ceil(log(box[2]/epsilon)/log(split_factor))
+    n = ceil(log(box[2]/epsilon)/log(split_factor))
 
     # full boxes must store both the box and the vector of points contained in the box
-    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, entities)]
-    empty_boxes::Vector{Box} = [] # but the empty ones have no points in them
+    full_boxes = [(box, entities)]
+    empty_boxes = [] # but the empty ones have no points in them
 
     for i in 1:n
-        split::Vector{Tuple{Box, Vector{<:Entity}}} = []
+        split = []
 
         # split all boxes in full_boxes
         for box_e in full_boxes
@@ -433,7 +433,7 @@ function iterative_calculate_grid(box::Box, epsilon::Real, split_factor::Int, en
 
         # then filter out the empty ones
         for box_e in split
-            entities_in_box::Vector{<:Entity} = box_contents(box_e[1], box_e[2])
+            entities_in_box = box_contents(box_e[1], box_e[2])
 
             if length(entities_in_box) > 0
                 push!(full_boxes, (box_e[1], entities_in_box))
@@ -444,7 +444,7 @@ function iterative_calculate_grid(box::Box, epsilon::Real, split_factor::Int, en
     end
 
     # then extract just the boxes from full_boxes, i.e. remove the entity vectors
-    just_boxes::Vector{Box} = []
+    just_boxes = []
     for box_e in full_boxes
         push!(just_boxes, box_e[1])
     end
@@ -457,17 +457,17 @@ This is like iterative_calculate_grid but just uses the global entity vector at
 each stage rather than storing refinements. WARNING: This is significantly slower
 than iterative_calculate_grid.
 """
-function __iterative_calculate_grid2(box::Box, epsilon::Real, split_factor::Int, entities::Vector{<:Entity})::NTuple{2, Vector{Box}}
+function __iterative_calculate_grid2(box, epsilon, split_factor, entities)
     # compute the number of iterations required to get box sizes below epsilon
     # i.e. solve: grid_size/(split_factor)^n < epsilon
     # This should be 0 if the box size is already below epsilon
-    n::Int = ceil(log(box[2]/epsilon)/log(split_factor))
+    n = ceil(log(box[2]/epsilon)/log(split_factor))
 
-    full_boxes::Vector{Box} = [box]
-    empty_boxes::Vector{Box} = [] # but the empty ones have no points in them
+    full_boxes = [box]
+    empty_boxes = [] # but the empty ones have no points in them
 
     for i in 1:n
-        split::Vector{Box} = []
+        split = []
 
         # split all boxes in full_boxes
         for box in full_boxes
@@ -478,7 +478,7 @@ function __iterative_calculate_grid2(box::Box, epsilon::Real, split_factor::Int,
 
         # then filter out the empty ones
         for box in split
-            entities_in_box::Vector{<:Entity} = box_contents(box, entities)
+            entities_in_box = box_contents(box, entities)
 
             if length(entities_in_box) > 0
                 push!(full_boxes, box)
@@ -499,17 +499,17 @@ boxes. This allows for ignoring empty boxes and in the final iteration
 counting full boxes rather than storing them. This is a modification of the
 iterative_calculate_grid3 algorithm
 """
-function calculate_grid_f(box::Box, epsilon::Real, split_factor::Int, entities::Vector{<:Entity})::Tuple{Real, Int}
+function calculate_grid_f(box, epsilon, split_factor, entities)
     # compute the number of iterations required to get box sizes below epsilon
     # i.e. solve: grid_size/(split_factor)^n < epsilon
     # This should be 0 if the box size is already below epsilon
-    n::Int = max(ceil(log(box[2]/epsilon)/log(split_factor)), 2)
-    final_epsilon::Real = box[2]/(split_factor)^n
+    n = max(ceil(log(box[2]/epsilon)/log(split_factor)), 2)
+    final_epsilon = box[2]/(split_factor)^n
 
     # full boxes must store both the box and the vector of points contained in the box
-    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, entities)]
+    full_boxes = [(box, entities)]
 
-    split::Vector{Tuple{Box, Vector{<:Entity}}} = []
+    split = []
 
     for i in 1:(n-1)
         empty!(split)
@@ -528,7 +528,7 @@ function calculate_grid_f(box::Box, epsilon::Real, split_factor::Int, entities::
             # using box_full for the condition only shouldn't be faster as it would
             # have to go through all entities before returning false and the true
             # case requires calculating all entities anyway
-            entities_in_box::Vector{<:Entity} = box_contents(box_e[1], box_e[2])
+            entities_in_box = box_contents(box_e[1], box_e[2])
 
             if length(entities_in_box) > 0
                 push!(full_boxes, (box_e[1], entities_in_box))
@@ -546,8 +546,8 @@ function calculate_grid_f(box::Box, epsilon::Real, split_factor::Int, entities::
         end
     end
 
-    # empty!(full_boxes) # don't bother, we don't use it again
-    full_count::Int = 0
+    # empty!(full_boxes) # don't bother, we don't use it again, gc can deal with it
+    full_count = 0
 
     # then filter out the empty ones
     for box_e in split
@@ -567,19 +567,19 @@ end
 a vector of intermediate box counts. All given entities are assumed to be in
 the initial box. The entities array is also expected to be non-empty.
 """
-function calculate_grids(box::Box, epsilon::Real, split_factor::Int, entities::Vector{<:Entity})::Tuple{Vector{<:Real}, Vector{<:Int}}
+function calculate_grids(box, epsilon, split_factor, entities)
     # compute the number of iterations required to get box sizes below epsilon
     # i.e. solve: grid_size/(split_factor)^n < epsilon
     # This should be 0 if the box size is already below epsilon
-    n::Int = max(ceil(log(box[2]/epsilon)/log(split_factor)), 2)
+    n = max(ceil(log(box[2]/epsilon)/log(split_factor)), 2)
 
-    epsilons::Vector{Real} = [box[2]]
-    counts::Vector{Int} = [1]
+    epsilons = [box[2]]
+    counts = [1]
 
     # full boxes must store both the box and the vector of points contained in the box
-    full_boxes::Vector{Tuple{Box, Vector{<:Entity}}} = [(box, entities)]
+    full_boxes = [(box, entities)]
 
-    split::Vector{Tuple{Box, Vector{<:Entity}}} = []
+    split = []
 
     for i in 1:(n-1)
         empty!(split)
@@ -598,7 +598,7 @@ function calculate_grids(box::Box, epsilon::Real, split_factor::Int, entities::V
             # using box_full for the condition only shouldn't be faster as it would
             # have to go through all entities before returning false and the true
             # case requires calculating all entities anyway
-            entities_in_box::Vector{<:Entity} = box_contents(box_e[1], box_e[2])
+            entities_in_box = box_contents(box_e[1], box_e[2])
 
             if length(entities_in_box) > 0
                 push!(full_boxes, (box_e[1], entities_in_box))
@@ -620,7 +620,7 @@ function calculate_grids(box::Box, epsilon::Real, split_factor::Int, entities::V
         end
     end
 
-    full_count::Int = 0
+    full_count = 0
 
     # then filter out the empty ones
     for box_e in split

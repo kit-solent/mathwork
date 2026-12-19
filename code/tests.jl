@@ -1,5 +1,4 @@
 using LinearAlgebra, StaticArrays, Plots, Nemo, Revise
-import PolynomialRoots
 
 includet("./Base.jl")
 using .Base

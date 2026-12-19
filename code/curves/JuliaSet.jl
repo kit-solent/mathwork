@@ -11,7 +11,7 @@ using .Base
 iterations of the z_{n+1} = z_n^2 + c Julia set process. This function assumes
 that the given z0 is bounded by the given bound
 """
-function test_divergence(z0::Complex, c::Complex, bound::Real, n::Int64)::Bool
+function test_divergence(z0, c, bound, n)
     z = z0
 
     for i in 1:n
@@ -31,7 +31,7 @@ computed by going neighborhood length along the 4 cardinal directions, are
 tested and c passes only if at least one of those points fails, i.e. is not
 a Mandelbrot point.
 """
-function test_julia_boundary(z0::Complex, c::Complex, n::Int64, neighborhood::Real, bound::Real = 2.0)::Bool
+function test_julia_boundary(z0, c, n, neighborhood, bound = 2.0)
     return test_divergence(z0, c, bound, n) && !all((
         test_divergence(z0 + neighborhood, c, bound, n),
         test_divergence(z0 - neighborhood, c, bound, n),
@@ -45,17 +45,13 @@ r_min <= Re(z) <= r_max, i_min <= Im(z) <= i_max that are in the
 Julia set for the given bound, c, and n.
 """
 function generate_julia_set(
-    c::Complex,
-    r_min::Real,
-    r_max::Real,
-    i_min::Real,
-    i_max::Real,
+    c,
+    r_min, r_max, i_min, i_max,
 
-    delta::Real,
-    n::Int64;
-    bound::Real = 2.0)::Vector{Complex}
+    delta, n;
+    bound = 2.0)
 
-    result::Vector{Complex} = []
+    result = []
     for r in r_min:delta:r_max
         for i in i_min:delta:i_max
             if test_divergence(r+i*im, c, bound, n)
@@ -70,18 +66,13 @@ end
 """ like generate_julia_set but only generates boundary points
 """
 function generate_julia_boundary_set(
-    c::Complex,
-    r_min::Real,
-    r_max::Real,
-    i_min::Real,
-    i_max::Real,
+    c,
+    r_min, r_max, i_min, i_max,
 
-    delta::Real,
-    n::Int64,
-    neighborhood::Real;
-    bound::Real = 2.0)::Vector{Complex}
+    delta, n, neighborhood;
+    bound = 2.0)
 
-    result::Vector{Complex} = []
+    result = []
     for r in r_min:delta:r_max
         for i in i_min:delta:i_max
             if test_julia_boundary(r+i*im, c, n, neighborhood, bound)

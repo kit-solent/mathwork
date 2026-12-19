@@ -17,7 +17,7 @@ const depth = 8
 const epsilon = 0.1
 const split_factor = 2
 
-include("./KochSnowflake.jl")
+include("./curves/KochSnowflake.jl")
 using .KochSnowflake
 
 curve = KochSnowflake.dsegs2segments(generate_snowflake(depth))
@@ -57,7 +57,7 @@ const delta = 0.001
 const n = 20
 const neighborhood = 0.001
 
-include("./MandelbrotSet.jl")
+include("./curves/MandelbrotSet.jl")
 using .MandelbrotSet
 
 curve2 = complex_to_points(generate_boundary_set(
