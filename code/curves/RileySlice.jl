@@ -2,7 +2,7 @@
 """
 module RileySlice
 
-export list_riley_points
+export list_riley_points, farey_sequence
 
 using Nemo
 using Farey
@@ -41,12 +41,12 @@ end
 numbers with denominator less than or equal to den.
 """
 function farey_sequence(den_limit)
-    rationals = [(0,1)]
+    rationals = [0//1]
 
     for den in 1:den_limit
         for num in 1:den
             if gcd(num, den) == 1
-                push!(rationals, (num, den))
+                push!(rationals, num//den)
             end
         end
     end
@@ -54,12 +54,12 @@ function farey_sequence(den_limit)
     return rationals
 end
 
-""" Uses the given rational number p/q to generate a Farey
+""" Uses the given rational number r to generate a Farey
 word from the two given 2x2 matrices X and Y and their inverses
 x and y. The return value is a trace polynomial.
 """
-function polynomial_from_rational(p, q)
-    word = Fw(p//q)
+function polynomial_from_rational(r)
+    word = Fw(r)
 
     return tr(evaluate_letters(word, images; identity = I2))
 end
@@ -67,8 +67,8 @@ end
 """ Given a rational number p/q constructs the Farey word
 and solves trace = +- 2 to get Riley boundary points
 """
-function riley_points_from_rational(p, q)
-    poly = polynomial_from_rational(p, q)
+function riley_points_from_rational(r)
+    poly = polynomial_from_rational(r)
 
     return roots(map_coefficients(CC, poly + 2))
 end
@@ -83,9 +83,8 @@ function list_riley_points(den_limit)
     for rational in farey
         print("\rworking on rational $i")
         i += 1
-        append!(points, riley_points_from_rational(rational[1], rational[2]))
+        append!(points, riley_points_from_rational(rational))
     end
-    println()
 
     return unique(points)
 end

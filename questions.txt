@@ -43,9 +43,6 @@ look at isometric (Beardon book pdf) disks and what they are.
 
 good background: file:///C:/Users/nelso/Desktop/Elzenaar.pdf
 
-[1 2; 0 1] [1 0; 2 1] prove that these generators give a free group using Ping Pong
-free means no non-trivial word give you the identity
-
 Wiertinger representations
 
 normal subgroups and quotients
