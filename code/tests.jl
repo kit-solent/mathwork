@@ -39,7 +39,7 @@ using .RileySlice
 # savefig(plot_thing, "riley_slice_graph4.svg");
 
 
-using RileySliceData # currently failing to import the package, Pkg.develop gives an error, waiting on Thomas's help (when its not a sunday)
+using RileySliceData 
 pts = cusp_point.(farey_sequence(15))
 plt = plot(
     real.(pts), imag.(pts),

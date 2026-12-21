@@ -2,7 +2,7 @@
 
 julia_version = "1.13.5"
 manifest_format = "2.1"
-project_hash = "21f11e4a08f9cc2a863cd95b708693e4762bc0c1"
+project_hash = "1d892246833deea40a2bd34522b2f2288d490c6d"
 
 [[deps.AbstractAlgebra]]
 deps = ["Compat", "LinearAlgebra", "MacroTools", "PrecompileTools", "Preferences", "Random", "RandomExtensions", "SparseArrays"]

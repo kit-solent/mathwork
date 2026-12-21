@@ -2,21 +2,51 @@
 """
 module ChristoffelWords
 
-export word_from_rational, is_christoffel_word
+export word_from_rational, is_christoffel_word, rational_from_word, factorize, one
 
-using StaticArrays
+using StaticArrays, LinearAlgebra
 
 include("../Base.jl")
 using .Base
 
-# our two generators, luckily strings use "multiplication" syntax
-# for concatenation so moving to matrices, numbers, etc should be easy
-const A = [1 2; 0 1] # 'A'
-const B = [1 0; 2 1] # 'B'
+# struct AbstractGenerator
+#     name::Char
+# end
 
-function one(char::Char)
-    return ""
-end
+# Base.@kwdef mutable struct AbstractWord
+#     letters::Vector{AbstractWord} = AbstractWord[]
+# end
+
+# # define multiplication for words and generators
+# # note that Christoffel words don't have to worry about cancellations as they don't have inverses
+# Base.:*(x::AbstractWord,      y::AbstractWord)      = AbstractWord(letters = vcat(x.letters, y.letters))
+# Base.:*(x::AbstractGenerator, y::AbstractGenerator) = AbstractWord(letters = [x, y])
+# Base.:*(x::AbstractGenerator, y::AbstractWord)      = AbstractWord(letters = vcat([x], y.letters))
+# Base.:*(x::AbstractWord,      y::AbstractGenerator) = AbstractWord(letters = vcat(x.letters, [y]))
+
+# # define equality for words and generators
+# Base.:(==)(x::AbstractWord,      y::AbstractWord)      = (x.letters == y.letters) # will hopefully internally do an item-wise equality check
+# Base.:(==)(x::AbstractGenerator, y::AbstractGenerator) = (x.name == y.name)
+# Base.:(==)(x::AbstractGenerator, y::AbstractWord)      = (length(y) == 1 && y[1] == x)
+# Base.:(==)(x::AbstractWord,      y::AbstractGenerator) = (length(x) == 1 && x[1] == y)
+
+# eachindex(word::AbstractWord) = eachindex(word.letters)
+
+# Base.getindex(word::AbstractWord, i) = Base.getindex(word.letters, i)
+# Base.getindex(generator::AbstractGenerator, i) = (i==1) ? generator : error("Invalid index $i in a word that is a single generator $generator")
+
+# Base.print(io::IO, word::AbstractWord) = print(io, join(gen.name for gen in word))
+# Base.print(io::IO, gen::AbstractGenerator) = print(io, gen.name)
+
+# Base.convert(::Type{AbstractWord}, x::AbstractGenerator) = AbstractWord([x])
+
+# one(word::AbstractWord) = AbstractWord([])
+# one(word::AbstractGenerator) = AbstractWord([]) # can't have an empty generator but an empty word means the same thing
+
+const A = 'A'
+const B = 'B'
+
+one(char::Char) = ""
 
 """ Uses the two global constants A and B and the given
 rational to generate a (lower) Christoffel word
@@ -36,14 +66,6 @@ function word_from_rational(rational)
     end
 
     return word
-end
-
-""" Converts the word to a rational and back to see if the same
-word is obtained. i.e. compares the word to the christoffel word
-of the same slope
-"""
-function is_christoffel_word(word)
-    return word_from_rational(rational_from_word(word)) == word
 end
 
 """ Returns the rational number associated with the given
@@ -66,6 +88,8 @@ function rational_from_word(word)
 
     return B_count // A_count
 end
+
+
 
 """ Returns the standard factorization of the given Christoffel word
 This is done by looping through the word to find the 1/q point then
@@ -98,6 +122,14 @@ function factorize(word::String)
     return (factors[1], factors[2])
 end
 
+""" Converts the word to a rational and back to see if the same
+word is obtained. i.e. compares the word to the christoffel word
+of the same slope
+"""
+function is_christoffel_word(word)
+    return word_from_rational(rational_from_word(word)) == word
+end
+
 """ Converts the given rational into a Christoffel word,
 factorizes it, and returns the result as new rationals
 """
@@ -105,6 +137,5 @@ function factorize(rational::Rational)
     factors = factorize(word_from_rational(rational))
     return (rational_from_word(factors[1]), rational_from_word(factors[2]))
 end
-
 
 end
