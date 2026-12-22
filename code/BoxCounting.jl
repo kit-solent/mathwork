@@ -11,8 +11,8 @@ using StaticArrays
 using Plots
 using LinearAlgebra
 
-include("./Base.jl")
-using .Base
+include("./Main.jl")
+using .Main
 
 """ Given the number of full boxes and epsilon returns the box counting
 dimension approximation
@@ -45,8 +45,7 @@ end
 
 """ Returns true if the given point is on the given line segment
 This tries to solve pt = t*(seg[2] - seg[1]). This assumes that
-the given segment has non-zero length and raises a zero division
-error if it is of zero length
+the given segment has non-zero length.
 """
 function pt_on_seg(pt, seg)
     x = seg[1]
@@ -172,7 +171,7 @@ function segs_intersect(seg1, seg2)
 
     # segment 2
     m2 = (y-x)[2]/(y-x)[1] # rise/run = y/x of the direction vector
-    c2 = x[2] - m*x[1] # use c = y - mx on the point x(vec)
+    c2 = x[2] - m2*x[1] # use c = y - mx on the point x(vec)
 
     # check if the lines are parallel
     if m1 == m2
@@ -195,6 +194,10 @@ function segs_intersect(seg1, seg2)
     # solving for an intersection point used the y=mx+c equations gives
     X = (c2 - c1)/(m1 - m2)
     Y = m1*X + c1
+
+    # println("The intersection point is X: $X, Y: $Y")
+    # println("calculated with line 1: y = $m1 x + $c1 and line 2: y = $m2 x + $c2")
+    # println("The segments (providing bounds) are $seg1 and $seg2")
 
     return pt_in_bounds(Vec2([X,Y]), seg1) && pt_in_bounds(Vec2([X,Y]), seg2)
 end
@@ -228,10 +231,10 @@ end
 """ Given a Box and a Segment returns true if any portion of the
 line segment is inside the box or on the border of the box
 """
-function entity_in_box(box, segment)
+function entity_in_box(box, segment::Segment)
     box_segs = box_segments(box)
 
-    return any((
+    return any([
         entity_in_box(box, segment[1]), # if either endpoint is inside the box
         entity_in_box(box, segment[2]),
 
@@ -239,13 +242,13 @@ function entity_in_box(box, segment)
         segs_intersect(segment, box_segs[2]),
         segs_intersect(segment, box_segs[3]),
         segs_intersect(segment, box_segs[4])
-        ))
+        ])
 end
 
 """ Given a Box and a Vec2 value representing a point returns true if
 any the point is (non-strictly) inside the box
 """
-function entity_in_box(box, point)
+function entity_in_box(box, point::Vec2)
     # the point is (x,y)
     x = point[1]
     y = point[2]

@@ -2,8 +2,8 @@ using StaticArrays
 using Plots
 using LinearAlgebra
 
-include("./Base.jl")
-using .Base
+include("./Main.jl")
+using .Main
 
 include("./BoxCounting.jl")
 using .BoxCounting:iterative_calculate_grid, iterative_calculate_grid3, recursive_calculate_grid, calculate_grid_f

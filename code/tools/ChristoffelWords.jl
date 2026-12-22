@@ -6,8 +6,8 @@ export word_from_rational, is_christoffel_word, rational_from_word, factorize, o
 
 using StaticArrays, LinearAlgebra
 
-include("../Base.jl")
-using .Base
+include("../Main.jl")
+using .Main
 
 # struct AbstractGenerator
 #     name::Char

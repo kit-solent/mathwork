@@ -10,8 +10,8 @@ using Farey.Monoids
 using Plots
 using StaticArrays
 
-include("../Base.jl")
-using .Base
+include("../Main.jl")
+using .Main
 
 CC = AcbField()
 
@@ -88,5 +88,13 @@ function list_riley_points(den_limit)
 
     return unique(points)
 end
+
+using RileySliceData
+
+function gen_pts(den_lim)
+    pts = cusp_point.(farey_sequence(den_lim))
+    return (real.(pts), imag.(pts))
+end
+
 
 end

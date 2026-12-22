@@ -8,8 +8,8 @@ using StaticArrays
 using Plots
 using LinearAlgebra
 
-include("../Base.jl")
-using .Base
+include("../Main.jl")
+using .Main
 
 """ Takes a line given as a vector of Vec2 points and returns a vector
 of line segments

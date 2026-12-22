@@ -6,8 +6,8 @@ export word_from_rational, is_farey_word, rational_from_word, one
 
 using StaticArrays, LinearAlgebra
 
-include("../Base.jl")
-using .Base
+include("../Main.jl")
+using .Main
 
 using Farey
 using Farey.Monoids

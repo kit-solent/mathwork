@@ -1,6 +1,6 @@
-""" Base.jl contains types and basic functionality used by all other fractal modules
+""" Main.jl contains types and basic functionality used by all other fractal modules
 """
-module Base
+module Main
 
 export Vec2, Segment, DSegment, Line, Box, Entity
 export rot_vec2, split_points, complex_to_vectors, complex_to_points

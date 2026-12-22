@@ -10,8 +10,8 @@ begin
 	using Plots
 	using LinearAlgebra
 
-	include("./Base.jl")
-	using .Base # we want everything that Base exports
+	include("./Main.jl")
+	using .Main # we want everything that Main exports
 
 	include("./BoxCounting.jl")
 	using .BoxCounting

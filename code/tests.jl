@@ -1,53 +1,61 @@
 using LinearAlgebra, StaticArrays, Plots, Nemo, Revise
 
-includet("./Base.jl")
-using .Base
+includet("./Main.jl")
+using .Main
 
-includet("./curves/RileySlice.jl")
-using .RileySlice
+includet("./BoxCounting.jl")
+using .BoxCounting
 
-# points = list_riley_points(15)
-# println("\rgenerated points         ")
+includet("./Graphing.jl")
+using .Graphing
 
-# xs, ys = split_points(complex_to_points(ComplexF64.(points)))
+function farey_sequence(den_limit)
+    rationals = [0//1]
 
-# plot_thing = plot(xs, ys,
-#     seriestype = :scatter,
-#     aspect_ratio = :equal,
-#     fmt = :svg,
-#     ms = 0.5,
-#     mc = :black
-# )
+    for den in 1:den_limit
+        for num in 1:den
+            if gcd(num, den) == 1
+                push!(rationals, num//den)
+            end
+        end
+    end
 
-# # now add a pleating ray
-# rational = 2//5
+    return rationals
+end
 
-# p = RileySlice.polynomial_from_rational(rational)
-# println(p)
-# p = map_coefficients(RileySlice.CC, p)
-
-# for pt in -10:0.1:10
-#     if pt != 2
-#         #println(pt)
-#         new_roots = roots(p - pt)
-#         dotsx, dotsy = complex_to_points((root -> Complex(Float64(real(root)), Float64(imag(root)))).(new_roots))
-#         scatter!(plot_thing, dotsx, dotsy, ms=0.7, mc=:red, label= "", markerstrokewidth = 0)
-#     end
-# end
+const EPSILON = 0.01
 
 
-# savefig(plot_thing, "riley_slice_graph4.svg");
+using RileySliceData
+seq = sort(farey_sequence(60)) # the stored data only goes up to this point
+cusps = cusp_point.(seq) # complex numbers
+xs, ys = real.(cusps), imag.(cusps)
+pts = [Vec2([x, y]) for (x,y) in zip(xs, ys)] # Vec2 points
+num_pts = length(seq)
+segs = [Segment([a, b]) for (a, b) in zip(pts[1:end-1], pts[2:end])]
 
+riley_box = Box((Vec2([-4.01, -0.01]), 8.02))
+full, empty = calculate_grid(riley_box, EPSILON, 2, segs)
 
-using RileySliceData 
-pts = cusp_point.(farey_sequence(15))
-plt = plot(
-    real.(pts), imag.(pts),
+plt = plot(xs, ys, label = "Cusp Points ($num_pts)",
     seriestype = :scatter,
-    aspect_ratio :equal,
-    fmt = :svg,
-    ms = 0.5,
-    mc = :black,
+    aspect_ratio = :equal, fmt = :svg,
+    ms = 0.005, mc = :transparent,
+    grid = false,
+    size = (9000, 6000),
+    series_annotations = (x -> Plots.text(x, 1)).(string.((x -> round(x; digits=4)).(cusps))),
 )
 
+plot!(plt, xs, ys, label = "Segments",
+    linewidth = 0.015, linecolor = :black)
+
+plot!(plt; title = "Upper half Riley Slice Boundary",
+    titlefondsize = 13)
+
+fill_boxes(plt, full, true, true)
+fill_boxes(plt, empty, false, true)
+
 savefig(plt, "riley_boundary.svg")
+epsilon = length(full) > 0 ? full[1][2] : EPSILON
+dim = box_dim(length(full), epsilon)
+println("estimated dimension is $dim")

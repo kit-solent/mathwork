@@ -4,8 +4,8 @@ module MandelbrotSet
 
 export test_point, generate_set, test_stuff, generate_boundary_set
 
-include("../Base.jl")
-using .Base
+include("../Main.jl")
+using .Main
 
 include("./JuliaSet.jl")
 import .JuliaSet

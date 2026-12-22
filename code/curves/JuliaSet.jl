@@ -4,8 +4,8 @@ module JuliaSet
 
 export test_divergence, test_julia_boundary, generate_julia_set, generate_julia_boundary_set
 
-include("../Base.jl")
-using .Base
+include("../Main.jl")
+using .Main
 
 """ Returns true if the given point remains bounded by the given bound after n
 iterations of the z_{n+1} = z_n^2 + c Julia set process. This function assumes
