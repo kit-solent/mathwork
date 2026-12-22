@@ -53,3 +53,19 @@ normal subgroups and quotients
 Julia advice from Thomas
 Use Nemo directly to solve the Polynomials (get rid of Symbolics.jl)
 Two Books: file:///C:/Users/nelso/Desktop/projects/mathwork/Conbinatorics%20on%20words%20(stuff%20abt%20Christoffel%20words).pdf
+
+
+
+
+
+
+
+23/12/26 meeting notes
+Bearden don't waste time on early chapters, skim for the interesting stuff
+2 3 7 hyperbolic triangle group ( order 2 elem * order 3 elem = order 7 elem)
+
+
+
+
+
+

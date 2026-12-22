@@ -21,5 +21,5 @@ Riley = {path = "vendor/Kleinian.jl/packages/Riley"}
 [compat]
 CodecZlib = "0.7"
 JSON = "1"
-Nemo = "0.57"
+Nemo = "0.56"
 julia = "1.10"

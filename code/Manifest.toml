@@ -2,19 +2,18 @@
 
 julia_version = "1.13.5"
 manifest_format = "2.1"
-project_hash = "423bcd57c192719c35fd9944368d9e2132799be1"
+project_hash = "d6f4fe832cd2d91dbfad86b00f25950c84e12d07"
 
 [[deps.AbstractAlgebra]]
-deps = ["Compat", "LinearAlgebra", "MacroTools", "PrecompileTools", "Preferences", "Random", "RandomExtensions"]
-git-tree-sha1 = "d5c1f7dd87601281fc45fef74e300139a399f4a0"
+deps = ["Compat", "LinearAlgebra", "MacroTools", "PrecompileTools", "Preferences", "Random", "RandomExtensions", "SparseArrays"]
+git-tree-sha1 = "0cf4d60ca84d298ab63f45230e1f340077dc1e2b"
 registries = "General"
 uuid = "c3fe647b-3220-5bb0-a1ea-a7954cac585d"
-version = "0.51.4"
-weakdeps = ["IJulia", "SparseArrays", "Test"]
+version = "0.50.5"
+weakdeps = ["IJulia", "Test"]
 
     [deps.AbstractAlgebra.extensions]
     IJuliaExt = "IJulia"
-    SparseArraysExt = "SparseArrays"
     TestExt = "Test"
 
 [[deps.AbstractTrees]]
@@ -479,7 +478,9 @@ version = "1.12.0"
 
 [[deps.Kleinian]]
 deps = ["LinearAlgebra", "StaticArrays"]
-path = "RileySliceData.jl/vendor/Kleinian.jl"
+git-tree-sha1 = "11edd4799b45713122904ddbd295eee16b73e349"
+repo-rev = "main"
+repo-url = "https://github.com/caliconphius/Kleinian.jl"
 uuid = "b39b6d0b-061c-4a58-9e72-c0a94641a5be"
 version = "0.1.0-DEV"
 
@@ -714,10 +715,10 @@ version = "1.2.0"
 
 [[deps.Nemo]]
 deps = ["AbstractAlgebra", "FLINT_jll", "LinearAlgebra", "Random", "RandomExtensions", "SHA"]
-git-tree-sha1 = "6df1a9fbe1a25b633b5fb5c80a5bc0efec96e891"
+git-tree-sha1 = "9a1c91731d5127666be24468faf6da924fe71c3d"
 registries = "General"
 uuid = "2edaba10-b0f1-5616-af89-8c11ac63239a"
-version = "0.57.2"
+version = "0.56.2"
 
 [[deps.NetworkOptions]]
 uuid = "ca575930-c2e3-43a9-ace4-1e988b2c1908"

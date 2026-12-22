@@ -34,13 +34,12 @@ function word_from_rational(rational)
 end
 
 """ Returns the rational number associated with the given
-Farey word.
+Farey word. This assumes that the rational is ≤ 1
 """
 function rational_from_word(word)
     run = length(word)
 
 end
 
-println(word_from_rational(2//3))
 
 end
