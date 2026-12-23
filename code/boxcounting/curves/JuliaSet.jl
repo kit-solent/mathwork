@@ -4,7 +4,7 @@ module JuliaSet
 
 export test_divergence, test_julia_boundary, generate_julia_set, generate_julia_boundary_set
 
-include("../Main.jl")
+include("../../common/Main.jl")
 using .Main
 
 """ Returns true if the given point remains bounded by the given bound after n

@@ -2,7 +2,7 @@
 
 julia_version = "1.13.5"
 manifest_format = "2.1"
-project_hash = "d6f4fe832cd2d91dbfad86b00f25950c84e12d07"
+project_hash = "6cbbc10b0f49dbe35698db2425e0581e1314f709"
 
 [[deps.AbstractAlgebra]]
 deps = ["Compat", "LinearAlgebra", "MacroTools", "PrecompileTools", "Preferences", "Random", "RandomExtensions", "SparseArrays"]
@@ -256,8 +256,11 @@ uuid = "e134572f-a0d5-539d-bddf-3cad8db41a82"
 version = "301.600.2+0"
 
 [[deps.Farey]]
-deps = ["AbstractTrees", "Automa", "FixedSizeArrays", "GroupsCore", "IJulia", "KnuthBendix", "RemoteREPL", "Revise", "TOML", "UnicodeFun"]
-path = "RileySliceData.jl/vendor/Kleinian.jl/packages/Farey"
+deps = ["AbstractTrees", "Automa", "FixedSizeArrays", "GroupsCore", "IJulia", "KnuthBendix", "Match", "RemoteREPL", "Revise", "TOML", "UnicodeFun"]
+git-tree-sha1 = "681a779353ae28c3ad52f2c6f60fc9f7dfe665bc"
+repo-rev = "main"
+repo-subdir = "packages/Farey"
+repo-url = "https://github.com/caliconphius/Kleinian.jl.git"
 uuid = "25ec4c3e-37ad-41bf-bc1b-e639ba3b65a6"
 version = "1.0.0-DEV"
 
@@ -679,6 +682,13 @@ deps = ["Base64", "JuliaSyntaxHighlighting", "StyledStrings"]
 uuid = "d6f4376e-aef5-505a-96c1-9c027394607a"
 version = "1.11.0"
 
+[[deps.Match]]
+deps = ["MacroTools", "OrderedCollections"]
+git-tree-sha1 = "58c5c5db26f2f0512facb359991410b7b5982c38"
+registries = "General"
+uuid = "7eb4fadd-790c-5f42-8a69-bfa0b872bfbf"
+version = "2.4.1"
+
 [[deps.Measures]]
 git-tree-sha1 = "b513cedd20d9c914783d8ad83d08120702bf2c77"
 registries = "General"
@@ -768,10 +778,10 @@ uuid = "91d4177d-7536-5919-b921-800302f37372"
 version = "1.6.1+0"
 
 [[deps.OrderedCollections]]
-git-tree-sha1 = "b079a6affebde167dad8ffe0d670b53917fbcb68"
+git-tree-sha1 = "94ba93778373a53bfd5a0caaf7d809c445292ff4"
 registries = "General"
 uuid = "bac558e1-5e72-5ebc-8fee-abe8a469f55d"
-version = "2.0.3"
+version = "1.8.2"
 
 [[deps.PCRE2_jll]]
 deps = ["Artifacts", "Libdl"]

@@ -3,7 +3,7 @@
 module Main
 
 export Vec2, Segment, DSegment, Line, Box, Entity
-export rot_vec2, split_points, complex_to_vectors, complex_to_points
+export rot_vec2, split_points, complex_to_vectors, complex_to_pt, complex_to_points
 
 using StaticArrays
 
@@ -40,19 +40,16 @@ end
 values and a vector of imaginary values like in split_points
 """
 function complex_to_vectors(points)
-    return split_points(complex_to_points(points))
+    return split_points(complex_to_pt.(points))
 end
 
-""" Converts a vector of complex numbers into a vector of Vec2 points
+""" Returns the real and imaginary parts of a complex
+as a pair.
 """
-function complex_to_points(nums)
-    result = []
+complex_to_pt(num) = (real(num), imag(num))
 
-    for num in nums
-        push!(result, Vec2([real(num), imag(num)]))
-    end
-
-    return result
+function complex_to_points(points)
+    print("THIS HAS BEEN REPLACED BY complex_to_pt")
 end
 
 end

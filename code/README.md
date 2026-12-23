@@ -12,3 +12,7 @@ projects
 
 ./RileySliceData.jl/ is Thomas's RileySliceData package storing
 precomputed cusp points of the parabolic slice
+
+RileySliceData.jl was installed with ]add RileySliceData.jl\\
+Kleinian.jl was installed with ]add https://github.com/caliconphius/Kleinian.jl
+Farey was installed with ]add https://github.com/caliconphius/Kleinian.jl.git:packages/Farey

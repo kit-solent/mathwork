@@ -11,7 +11,7 @@ using StaticArrays
 using Plots
 using LinearAlgebra
 
-include("./Main.jl")
+include("../common/Main.jl")
 using .Main
 
 """ Given the number of full boxes and epsilon returns the box counting
@@ -72,13 +72,16 @@ end
 """ Returns true if the given point is within the bounding box of
 the given segment. If the point is known to be on the line defined
 by the endpoints of this segment then this is enough to establish
-that the point is on the segment
+that the point is on the segment. Bounds are expanded by epsilon
+before the inequality is checked. This is used to handle cases where
+the segment is vertical or horizontal and so the bounds collapse to
+zero area so any tiny rounding error can push a point outside the bounds.
 """
-function pt_in_bounds(pt, seg)
-    x_min = min(seg[1][1], seg[2][1])
-    x_max = max(seg[1][1], seg[2][1])
-    y_min = min(seg[1][2], seg[2][2])
-    y_max = max(seg[1][2], seg[2][2])
+function pt_in_bounds(pt, seg; epsilon=0.000001)
+    x_min = min(seg[1][1], seg[2][1]) - epsilon/2
+    x_max = max(seg[1][1], seg[2][1]) + epsilon/2
+    y_min = min(seg[1][2], seg[2][2]) - epsilon/2
+    y_max = max(seg[1][2], seg[2][2]) + epsilon/2
 
     return x_min <= pt[1] <= x_max && y_min <= pt[2] <= y_max
 end
@@ -129,7 +132,6 @@ function segs_intersect(seg1, seg2)
     c = 0.0
     y_val = 0.0
 
-
     # we now know that both segments have non-zero length
     # we can now check and deal with vertical segments (with infinite gradient)
     # a segment is vertical if its endpoints have the same x value
@@ -167,7 +169,7 @@ function segs_intersect(seg1, seg2)
 
     # segment 1
     m1 = (b-a)[2]/(b-a)[1] # rise/run = y/x of the direction vector
-    c1 = a[2] - m*a[1] # use c = y - mx on the point a(vec)
+    c1 = a[2] - m1*a[1] # use c = y - mx on the point a(vec)
 
     # segment 2
     m2 = (y-x)[2]/(y-x)[1] # rise/run = y/x of the direction vector
@@ -194,10 +196,6 @@ function segs_intersect(seg1, seg2)
     # solving for an intersection point used the y=mx+c equations gives
     X = (c2 - c1)/(m1 - m2)
     Y = m1*X + c1
-
-    # println("The intersection point is X: $X, Y: $Y")
-    # println("calculated with line 1: y = $m1 x + $c1 and line 2: y = $m2 x + $c2")
-    # println("The segments (providing bounds) are $seg1 and $seg2")
 
     return pt_in_bounds(Vec2([X,Y]), seg1) && pt_in_bounds(Vec2([X,Y]), seg2)
 end

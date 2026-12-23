@@ -8,7 +8,7 @@ using StaticArrays
 using Plots
 using LinearAlgebra
 
-include("../Main.jl")
+include("../../common/Main.jl")
 using .Main
 
 """ Takes a line given as a vector of Vec2 points and returns a vector
