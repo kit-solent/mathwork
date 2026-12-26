@@ -5,7 +5,7 @@ Currently only supports closed boxes i.e. the boundary of the box is included.
 """
 module BoxCounting
 
-export calculate_grid, box_dim, calculate_grids
+export calculate_grid, box_dim, calculate_grids, pt_seg_grids
 
 using StaticArrays
 using Plots
@@ -39,7 +39,6 @@ function split_box(box, split_factor)
 
     return boxes
 end
-
 
 #region Segment Intersection Math
 
@@ -251,7 +250,7 @@ function entity_in_box(box, point::Vec2)
     x = point[1]
     y = point[2]
 
-    # the box is deffined as the set of points where x_min <= x <= x_max
+    # the box is defined as the set of points where x_min <= x <= x_max
     # and y_min <= y <= y_max
     x_min = box[1][1]
     x_max = x_min + box[2]
@@ -296,7 +295,7 @@ and eliminates those without a portion of curve in them. Each sub-square
 is computed using only the portion of the curve known to be in its parent
 cell. Returns a tuple with the vector of full squares and the vector of
 empty squares in that order. Because big and empty squares are not
-further computed the empty squares can be of differentsizes. All
+further computed the empty squares can be of different sizes. All
 given entities are expected to be in the box.
 """
 function calculate_grid(box, epsilon, split_factor, entities)
@@ -493,12 +492,11 @@ function __iterative_calculate_grid2(box, epsilon, split_factor, entities)
 end
 
 
-### Calculating the grids without the empty boxes
-###
 """ Like calculate_grid but returns the final epsilon and the number of full
 boxes. This allows for ignoring empty boxes and in the final iteration
-counting full boxes rather than storing them. This is a modification of the
-iterative_calculate_grid3 algorithm
+counting full boxes rather than storing them. This should be the fastest method
+for accurate approximations to the boxcounting dimension. This is a modification
+of the iterative_calculate_grid3 algorithm.
 """
 function calculate_grid_f(box, epsilon, split_factor, entities)
     # compute the number of iterations required to get box sizes below epsilon
@@ -560,13 +558,11 @@ function calculate_grid_f(box, epsilon, split_factor, entities)
     return (final_epsilon, full_count)
 end
 
-
-
-
-
 """ Like calculate_grid_f but returns a vector of intermediate epsilons and
 a vector of intermediate box counts. All given entities are assumed to be in
-the initial box. The entities array is also expected to be non-empty.
+the initial box. The entities array is also expected to be non-empty. This
+method is intended to be used with a curve fitting process to use intermediate
+box counting dimension approximations to predict a more accurate one.
 """
 function calculate_grids(box, epsilon, split_factor, entities)
     # compute the number of iterations required to get box sizes below epsilon
@@ -634,6 +630,48 @@ function calculate_grids(box, epsilon, split_factor, entities)
     push!(counts, full_count)
 
     return (epsilons, counts)
+end
+
+""" Packages point and segment calculations into one and
+returns the results along with the computation times. This
+uses the calculate_grids algorithm to compute intermediate
+epsilons and box counts so is not suitable for generating
+box covering graphs. Times are rounded to two decimal places.
+
+Returns a tuple as follows:
+    point cull time,
+    [point box counts],
+    [point epsilons],
+    segment cull time,
+    [segment box counts],
+    [segment epsilons],
+"""
+function pt_seg_grids(box, epsilon, split_factor, pts; status_updates = false)
+    if status_updates
+        println("Computing point based cull...")
+    end
+
+    pt_cull = @timed calculate_grids(box, epsilon, split_factor, pts)
+
+    # zip all points but the last with their successor, splat into a
+    # vector, and broadcast the Segment constructor over them
+    segs = Segment.([zip(pts[1:end-1], pts[2:end])...])
+
+    if status_updates
+        println("Computing segment based cull...")
+    end
+
+    seg_cull = @timed calculate_grids(box, epsilon, split_factor, segs)
+
+    return (
+        round(pt_cull.time, digits=2),
+        pt_cull.value[end], # calculate_grids returns (epsilons, counts)
+        pt_cull.value[1],
+
+        round(seg_cull.time, digits=2),
+        seg_cull.value[end],
+        seg_cull.value[1],
+    )
 end
 
 end

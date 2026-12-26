@@ -1,4 +1,6 @@
 [deps]
+CommonSolve = "38540f10-b2f7-11e9-35d8-d573e4eb0ff2"
+CurveFit = "5a033b19-8c74-5913-a970-47c3779ef25c"
 Farey = "25ec4c3e-37ad-41bf-bc1b-e639ba3b65a6"
 Kleinian = "b39b6d0b-061c-4a58-9e72-c0a94641a5be"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"

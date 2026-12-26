@@ -2,7 +2,7 @@
 """
 module RileySlice
 
-export farey_sequence, riley_points_data, riley_segments_data
+export farey_sequence, riley_points_data
 
 using StaticArrays, Nemo
 
@@ -38,18 +38,7 @@ Points are returned as a vector of (x,y) pairs.
 See also riley_segments_data.
 """
 function riley_points_data(den_limit)
-    (z -> (real(z), imag(z))).(cusp_point.(farey_sequence(den_limit)))
-end
-
-""" Uses RileySliceData.jl to generate cusp points for all
-rationals in the Farey sequence up to the given denominator.
-Points are returned as a vector of segments where each point
-is connected to the next in order. See also riley_points_data.
-"""
-function riley_segments_data(den_limit)
-    data = riley_points_data(den_limit)
-    # unpack the zip into a vector and broadcast them into Segments
-    Segment.([zip(data[1:end-1], data[2:end])...])
+    (z -> Vec2([real(z), imag(z)])).(cusp_point.(farey_sequence(den_limit)))
 end
 
 # CC = AcbField()

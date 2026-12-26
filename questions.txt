@@ -11,9 +11,7 @@ plot log boxcount against log boxsize and fit a curve to it
 
 Notes from the Pluto notebook
 
-pleating rays border at -2
 look at matrix traces, doesn't depend on representation of matrix (invariant)
-Cristophel words are related to Farey words, words are combinations of two generators and their inverses 
 
 The mother of all identities is tr(AB) = tr(A)tr(B)-tr(AB^{-1}) for 2x2 matrices with determinant 1
 
